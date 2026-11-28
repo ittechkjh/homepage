@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Sat, 28 Nov 2026 03:50:54 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 28 Nov 2026 17:28:53 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] 한국은행 기준금리 인상과 서울 부동산 시장 전망: 실수요자를 위한 4가지 대응 전략]]></title>
+      <link>https://crytopnl.com/posts/finance-20261128-1034</link>
+      <description><![CDATA[최근 한국은행 금융통화위원회가 기준금리를 연 3.0%에서 3.25%로 0.25%p 인상 하면서 자산 시장의 긴장감이 한층 높아졌습니다. "금리가 오르면 집값은 무조건 폭락한다"거나 "그래도 서울 부동산은 불패다"라는 극단적인 주장이 대립하는 가운데, 내 집 마련을 고민하는 무주택자와 실수요자들의 셈법은 더욱 복잡해지고 있습니다. 금리 변동은 주택 매수 심리...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Sat, 28 Nov 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261128-1034</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 수십억 자산가도 무너뜨리는 '레버리지의 덫', 침체기 부동산 대출 리스크와 상급지 갈아타기 실전 전략]]></title>
       <link>https://crytopnl.com/posts/finance-20261127-1443</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Wed, 02 Sep 2026 11:11:44 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788347504813</guid>
-    </item>
-    <item>
-      <title><![CDATA[1강 4단원 초보자가 가장 흔히 하는 3가지 실수 (주의사항)]]></title>
-      <link>https://crytopnl.com/posts/1788347142299</link>
-      <description><![CDATA[코인 판에 처음 들어온 초보자들이 돈을 잃는 패턴은 거의 100% 똑같습니다. 아래 3가지만 피해도 여러분은 이미 하위 80%의 초보자들을 앞서가게 됩니다. 24시간 차트만 쳐다보다 일상이 피폐해짐 (FOMO 중독) "내가 잠든 사이에 떨어지면 어쩌지?" 하는 불안감에 새벽 2시, 3시에도 스마트폰을 들여다봅니다. 트레이딩은 건강한 일상과 자동 손절 예약(...]]></description>
-      <category><![CDATA[📈 트레이딩자료]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Wed, 02 Sep 2026 11:05:42 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788347142299</guid>
     </item>
   </channel>
 </rss>
