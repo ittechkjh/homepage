@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 03 Dec 2026 08:16:52 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 03 Dec 2026 11:22:42 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] BTC $55K 바닥 확인 vs $68.3K 복귀 갈림길... 트럼프 리스크와 매크로 변곡점 진단]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261202-1447</link>
+      <description><![CDATA[1. 도입부 최근 암호화폐 시장은 비트코인(BTC)이 11월 한 달간 23% 이상 하락하며 2022년 6월 이후 최대 낙폭을 기록하는 등 혹독한 변동성을 겪었습니다. $55,130 선까지 위꼬리를 달며 내려앉은 이후 단기 반등을 시도하고 있으나, 200주 이동평균선인 $68,300 선 아래에 머물러 있어 진정한 추세 전환인가에 대한 시장의 의문은 여전히 남...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Thu, 03 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261202-1447</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] "버티면 이긴다?" 고금리 속 하우스푸어 위험 진단과 자산 방어 전략]]></title>
       <link>https://crytopnl.com/posts/finance-20261202-1437</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
-    </item>
-    <item>
-      <title><![CDATA[2강 1단원 가상자산 투자의 첫걸음, 비트코인과 알트코인의 연결고리]]></title>
-      <link>https://crytopnl.com/posts/1788349801462</link>
-      <description><![CDATA[1. 초보 투자자의 흔한 착각과 현실 착각: 비트코인은 비싸 보여서 저렴한 알트코인을 매수해 수십 배의 수익(대박)을 노림. 현실: 알트코인은 높은 변동성으로 급등할 수도 있지만, 순식간에 원금을 잃을 위험이 매우 큼. 2. 비트코인과 알트코인의 핵심 관계 기축통화이자 맏형: 비트코인은 가상자산 시장 전체의 흐름을 좌우하는 나침반 역할을 함. 유기적 상관관...]]></description>
-      <category><![CDATA[📈 트레이딩자료]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Wed, 02 Sep 2026 11:50:01 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788349801462</guid>
     </item>
   </channel>
 </rss>
