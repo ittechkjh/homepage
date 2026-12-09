@@ -5,8 +5,26 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Wed, 09 Dec 2026 06:39:05 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 09:03:38 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 비트코인 역사적 저점 신호 포착: MVRV 지표로 보는 DCA 매집 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261209-1412</link>
+      <description><![CDATA[### 1. 도입부: 현재 암호화폐 시장 국면과 변곡점의 중요성 최근 암호화폐 시장은 거시경제 지표 발표와 연방공개시장위원회(FOMC) 등 굵직한 매크로 이벤트 속에서 높은 변동성을 보이고 있습니다. 비트코인을 비롯한 주요 자산들은 단기 조정 국면을 거치며 투자자들에게 깊은 혼란을 안겨주고 있습니다. 하지만 퀀트 데이터와 온체인 지표를 다각도로 분석해 보면...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Wed, 09 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261209-1412</guid>
+    </item>
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 비트코인 6만 2천 달러 안착 및 ETF 순유출 마감에 따른 퀀트 매매 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261209-1400</link>
+      <description><![CDATA[현재 크립토 시장은 10일간의 지루했던 ETF 순유출 고리를 끊어내고 비트코인이 6만 2천 달러 선을 회복하며 안착을 시도하는 중요한 변곡점에 도달했습니다. 거시 경제 전반의 자본 회귀 흐름과 맞물려, 비트코인의 견고한 펀더멘털이 다시 한번 증명되고 있는 국면입니다. 이번 리포트에서는 비트코인의 가격 레벨별 대응 시나리오와 온체인 수급 변화, 그리고 하락장...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Wed, 09 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261209-1400</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 강남 집주인들이 금리 인상보다 세금 고지서에 더 충격받는 진짜 이유]]></title>
       <link>https://crytopnl.com/posts/finance-20261207-1725</link>
@@ -422,15 +440,6 @@
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261117-1459</guid>
     </item>
     <item>
-      <title><![CDATA[[재테크 팁] 말년운과 자산 운용의 결합: 늙을수록 부가 쌓이는 사람들의 3가지 비밀]]></title>
-      <link>https://crytopnl.com/posts/finance-20261116-1732</link>
-      <description><![CDATA[안녕하세요, 10년 차 재테크 및 자산 관리 에디터입니다. 살아가다 보면 "젊었을 때 고생은 사서도 한다"는 말을 들곤 합니다. 하지만 정작 청년층과 중장년층 모두에게 가장 두려운 순간은 '늙어서 돈이 없는 삶'일 것입니다. 재테크 현장에서 만난 수많은 자산가들을 분석해 보면, 초년에 큰 돈을 버는 사람보다 '중년 이후 말년으로 갈수록 자산이 안정적으로 늘...]]></description>
-      <category><![CDATA[💰 재테크 팁]]></category>
-      <author><![CDATA[10년차 재테크 에디터]]></author>
-      <pubDate>Mon, 16 Nov 2026 09:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261116-1732</guid>
-    </item>
-    <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
       <link>https://crytopnl.com/posts/1788484987748</link>
       <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
@@ -447,15 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
-    </item>
-    <item>
-      <title><![CDATA[2강 1단원 가상자산 투자의 첫걸음, 비트코인과 알트코인의 연결고리]]></title>
-      <link>https://crytopnl.com/posts/1788349801462</link>
-      <description><![CDATA[1. 초보 투자자의 흔한 착각과 현실 착각: 비트코인은 비싸 보여서 저렴한 알트코인을 매수해 수십 배의 수익(대박)을 노림. 현실: 알트코인은 높은 변동성으로 급등할 수도 있지만, 순식간에 원금을 잃을 위험이 매우 큼. 2. 비트코인과 알트코인의 핵심 관계 기축통화이자 맏형: 비트코인은 가상자산 시장 전체의 흐름을 좌우하는 나침반 역할을 함. 유기적 상관관...]]></description>
-      <category><![CDATA[📈 트레이딩자료]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Wed, 02 Sep 2026 11:50:01 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788349801462</guid>
     </item>
   </channel>
 </rss>
