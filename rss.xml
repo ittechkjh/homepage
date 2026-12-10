@@ -5,8 +5,26 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 10 Dec 2026 03:12:35 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 10:19:52 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 연준의 고금리 장기화 파고와 비트코인 ETF 수급 반전: 매크로 긴축 속 암호화폐 시장 사수 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261210-1211</link>
+      <description><![CDATA[### 1. 도입부: 매크로 긴축 변곡점과 크립토 시장의 수급 반전 미국 연방준비제도(Fed)가 기준금리를 기존 4.00%에서 4.25%로 25bp 인상함과 동시에 내년에도 두 차례 이상의 추가 인상을 시사하는 매파적 점도표를 발표했습니다. 백악관 및 월가의 광범위한 금리 인하 압박에도 불구하고 연준이 독립성을 유지하며 긴축 기조를 고수함에 따라 전통 금융...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261210-1211</guid>
+    </item>
+    <item>
+      <title><![CDATA[[재테크 팁] 금리·선옵 만기 앞둔 증시, 변동성 장세 속 현명한 자산 방어 전략]]></title>
+      <link>https://crytopnl.com/posts/finance-20261209-1800</link>
+      <description><![CDATA[12월 들어 증시가 쉼 없이 흔들리고 있습니다. 모든 우주의 기운이 쏠린 듯 연이어 터지는 대형 이벤트들 앞에 투자자들의 고민도 깊어지고 있는데요. 나스닥 선물 하락과 국내 증시의 1%대 조정, 그리고 외국인과 기관의 엇갈린 수급 흐름 속에서 과연 우리는 지금 이 시기를 어떻게 버텨내야 할까요? 급격한 변동성 장세 속에서 불안해하기보다, 시장의 메커니즘을 ...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261209-1800</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 3천만 원 시드머니로 10억 달성하는 현실적 자산 배분 전략]]></title>
       <link>https://crytopnl.com/posts/finance-20261209-1417</link>
@@ -438,24 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 손익 계산 프로세스 플로우차트]]></title>
-      <link>https://crytopnl.com/posts/1788483904960</link>
-      <description><![CDATA[[전체 프로세스] 1. 업비트/빗썸에서 엑셀 다운로드 2. CrytoPnL에 업로드 3. FIFO 기준으로 자동 계산 4. 종목별 실현손익 확인 5. 세금 예상액 확인 + 결과 공유 [핵심 공식 다시 정리] 1. 총수입금액(매도대금) – 필요경비(취득가액+수수료) – 기본공제 250만 원 2. 여기에 22%를 곱하면 납부할 세금이 나옵니다. 3. 2026년...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
-    </item>
-    <item>
-      <title><![CDATA[2강 1단원 가상자산 투자의 첫걸음, 비트코인과 알트코인의 연결고리]]></title>
-      <link>https://crytopnl.com/posts/1788349801462</link>
-      <description><![CDATA[1. 초보 투자자의 흔한 착각과 현실 착각: 비트코인은 비싸 보여서 저렴한 알트코인을 매수해 수십 배의 수익(대박)을 노림. 현실: 알트코인은 높은 변동성으로 급등할 수도 있지만, 순식간에 원금을 잃을 위험이 매우 큼. 2. 비트코인과 알트코인의 핵심 관계 기축통화이자 맏형: 비트코인은 가상자산 시장 전체의 흐름을 좌우하는 나침반 역할을 함. 유기적 상관관...]]></description>
-      <category><![CDATA[📈 트레이딩자료]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Wed, 02 Sep 2026 11:50:01 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788349801462</guid>
     </item>
   </channel>
 </rss>
