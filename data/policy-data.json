@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-09T04:06:25.074Z",
+  "updatedAt": "2026-12-10T08:16:47.812Z",
   "source": "행정안전부 대한민국 공공서비스(혜택) 정보 API (data.go.kr)",
-  "totalCount": 854,
+  "totalCount": 848,
   "policies": [
     {
       "id": "traffic-curated-01",
@@ -20251,199 +20251,6 @@
       ]
     },
     {
-      "id": "gov-374000000572",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 장안구) 임산부 및 예비·신혼부부 검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 결혼예정자 및 신혼부부로 첫 자녀가 없고 혼인신고일로부터 3년 이내인 부부(신청인 중 1인 이상 주민등록상 주소지가 수원시인자로 한함.)",
-      "summary": "수원시에 거주하는 예비·신혼부부부터 임산부까지 기본검사를 지원하는 서비스",
-      "details": [
-        "검사내용 : 흉부 X-ray, 일반혈액(CBC,신장기능,간기능,공복혈당), 소변 당/단백/PH/잠혈, B형간염 항원·항체, 성병(에이즈,매독)",
-        "소요시간 : 30분",
-        "검사비용 : 무료 (※ 검사에 따라 추가비용 발생할 수 있음)",
-        "검사 당일 8시간 이상 금식(임산부 4시간 금식)"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165318&bnefType=all&svcId=374000000572",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000573",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 권선구) 임산부 및 예비·신혼부부 검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 결혼예정자 및 신혼부부로 첫 자녀가 없고 혼인신고일로부터 3년 이내인 부부(신청인 중 1인 이상 주민등록상 주소지가 수원시인자로 한함.)",
-      "summary": "수원시에 거주하는 예비·신혼부부부터 임산부까지 기본검사를 지원하는 서비스",
-      "details": [
-        "검사내용 : 흉부 X-ray, 일반혈액(CBC,신장기능,간기능,공복혈당), 소변 당/단백/PH/잠혈, B형간염 항원·항체, 성병(에이즈,매독)",
-        "소요시간 : 30분",
-        "검사비용 : 무료 (※ 검사에 따라 추가비용 발생할 수 있음)",
-        "검사 당일 8시간 이상 금식"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165319&bnefType=all&svcId=374000000573",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000574",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 팔달구) 임산부 및 예비·신혼부부 검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 결혼예정자 및 신혼부부로 첫 자녀가 없고 혼인신고일로부터 3년 이내인 부부(신청인 중 1인 이상 주민등록상 주소지가 수원시인자로 한함.)",
-      "summary": "수원시에 거주하는 예비·신혼부부부터 임산부까지 기본검사를 지원하는 서비스",
-      "details": [
-        "검사내용 : 흉부 X-ray, 일반혈액(CBC,신장기능,간기능,공복혈당), 소변 당/단백/PH/잠혈, B형간염 항원·항체, 성병(에이즈,매독)",
-        "소요시간 : 30분",
-        "검사비용 : 무료 (※ 검사에 따라 추가비용 발생할 수 있음)",
-        "검사 당일 8시간 이상 금식"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165321&bnefType=all&svcId=374000000574",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000575",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 영통구) 임산부 및 예비·신혼부부 검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 결혼예정자 및 신혼부부로 첫 자녀가 없고 혼인신고일로부터 3년 이내인 부부(신청인 중 1인 이상 주민등록상 주소지가 수원시인자로 한함.)",
-      "summary": "수원시에 거주하는 예비·신혼부부부터 임산부까지 기본검사를 지원하는 서비스",
-      "details": [
-        "검사내용 : 흉부 X-ray, 일반혈액(CBC,신장기능,간기능,공복혈당), 소변 당/단백/PH/잠혈, B형간염 항원·항체, 성병(에이즈,매독)",
-        "소요시간 : 30분",
-        "검사비용 : 무료 (※ 검사에 따라 추가비용 발생할 수 있음)",
-        "검사 당일 8시간 이상 금식"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165322&bnefType=all&svcId=374000000575",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000576",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 장안구) 임산부 우울 선별검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 보건소 등록 임산부",
-      "summary": "○ 임산부의 산전, 산후 우울 선별검사 및 상담",
-      "details": [
-        "임산부 우울 선별검사 지원",
-        "대상: 관내 보건소에 등록된 임산부",
-        "내용: 임산부 우울 선별 검사 및 상담, 우울 고위험 임산부 전문 인력 연계"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165323&bnefType=all&svcId=374000000576",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000577",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 권선구) 임산부 우울 선별검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 보건소 등록 임산부",
-      "summary": "○ 임산부의 산전, 산후 우울 선별검사 및 상담",
-      "details": [
-        "임산부 우울 선별검사 지원",
-        "대상: 관내 보건소에 등록된 임산부",
-        "내용: 임산부 우울 선별 검사 및 상담, 우울 고위험 임산부 전문 인력 연계"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165324&bnefType=all&svcId=374000000577",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000579",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "(수원시 영통구) 임산부 우울 선별검사 지원",
-      "benefitBadge": "서비스(의료)",
-      "target": "○ 보건소 등록 임산부",
-      "summary": "○ 임산부의 산전, 산후 우울 선별검사 및 상담 연계",
-      "details": [
-        "임산부 우울 선별검사 지원",
-        "대상: 관내 보건소에 등록된 임산부",
-        "내용: 임산부 우울 선별 검사 시행, 고위험군 상담 연계"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2165326&bnefType=all&svcId=374000000579",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
       "id": "gov-374000000583",
       "category": "family",
       "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
@@ -20492,56 +20299,6 @@
       "tags": [
         "영유아",
         "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000594",
-      "category": "youth",
-      "categoryName": "🧑‍🎓 청년 지원",
-      "title": "(수원시) 청나래",
-      "benefitBadge": "현물",
-      "target": "수원시에 거주하는 취업 면접 예정인 19 ~ 39세 청년\r\n※ 모의면접, 대학(원) 진학 면접, 교육 참석, 체험형 인턴 등 제외",
-      "summary": "취업 면접 예정인 19세 ~ 39세 수원시 청년에게 정장을 무료로 대여해 드립니다.",
-      "details": [
-        "취업 면접 예정인 19세 ~ 39세 수원시 청년에게 정장을 무료로 대여해 드립니다."
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2170142&bnefType=all&svcId=374000000594",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "청년",
-        "youth",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-374000000595",
-      "category": "youth",
-      "categoryName": "🧑‍🎓 청년 지원",
-      "title": "(수원시) 어학·자격시험 응시료 지원",
-      "benefitBadge": "현금",
-      "target": "수원시에 거주하는 19세 ~ 39세인 취업준비 청년",
-      "summary": "수원시에 거주하는 취업준비 청년 (19세 ~ 39세)에게 어학, 자격시험 응시료 지원",
-      "details": [
-        "수원시에 거주하는 취업준비 청년 (19세 ~ 39세)에게 어학, 자격시험 응시료 지원"
-      ],
-      "agency": "경기도 수원시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2170143&bnefType=all&svcId=374000000595",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "청년",
-        "youth",
         "정부지원"
       ]
     },
@@ -21036,11 +20793,13 @@
       "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
       "title": "아이좋아 행복꾸러미 지원",
       "benefitBadge": "현물",
-      "target": "○ 안양시에 태어나는 모든 출생아",
+      "target": "○ 안양시에 태어나는 모든 출생아(2026년도 출생아)",
       "summary": "출생아를 위해 육아용품 지원",
       "details": [
         "부모 중 한명이 안양시에 주소를 두고 안양시에 출생신고 하는 모든 가정에 20~40만원 상당의 육아용품을 지원함.",
-        "(첫째: 20만원, 둘째:30만원, 셋째:40만원)"
+        "(첫째: 20만원, 둘째:30만원, 셋째:40만원)",
+        "※ 아이좋아 행복꾸러미 지원사업은 2027년부터 종료됩니다.",
+        "<<2026년 12월 31일 출생아까지 지원 가능>>"
       ],
       "agency": "경기도 안양시",
       "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1000520&bnefType=all&svcId=383000000103",
@@ -22900,6 +22659,87 @@
       "tags": [
         "전세자금",
         "housing",
+        "정부지원"
+      ]
+    },
+    {
+      "id": "gov-393000000123",
+      "category": "youth",
+      "categoryName": "🧑‍🎓 청년 지원",
+      "title": "행복이음 장학금",
+      "benefitBadge": "현금",
+      "target": "○ 4대 이상이 함께 안산에 거주하는 학생(초, 중, 고, 대학생)",
+      "summary": "4대 이상이 함께 안산에 거주하는 학생에게 장학금 지원",
+      "details": [
+        "대 이상이 함께 안산에 거주하는 초·중·고·대학생(50만원)"
+      ],
+      "agency": "재단법인안산인재육성재단",
+      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1003803&bnefType=all&svcId=393000000123",
+      "applyName": "정부24 바로가기",
+      "docs": [
+        "신분증",
+        "주민등록등본",
+        "자격확인서류"
+      ],
+      "tags": [
+        "대학생",
+        "youth",
+        "정부지원"
+      ]
+    },
+    {
+      "id": "gov-393000000126",
+      "category": "family",
+      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
+      "title": "영유아 양육비 지원",
+      "benefitBadge": "현금",
+      "target": "○ 지원대상 : 신청일 현재 부 또는 모와 함께 관내에 주민등록을 두고 거주하고 있는 둘째 이상 자녀\r\n○ 지원기간 : 신청한 달부터 만 5세까지 지원(다만, 만 6세 생일이 도래 하는 첫 달까지 지급)\r\n○ 지  원  액 : 1인당 월 3만원",
+      "summary": "부 또는 모와 관내에 주민등록을 두고 거주하고 있는 둘째 이상 자녀에게 월 3만원 지급",
+      "details": [
+        "영유아양육비",
+        "목       적 : 출산장려 및 다자녀 가정에 대한 지원",
+        "지원대상 : 신청일 현재  부 또는 모와 함께 관내에 주민등록을 두고 거주하고 있는 둘째 이상 자녀",
+        "지원기간 : 신청한 달부터 만5세까지(다만, 만 6세 생일이 도래 하는 첫 달까지만 지급)"
+      ],
+      "agency": "경기도 안산시",
+      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1003997&bnefType=all&svcId=393000000126",
+      "applyName": "정부24 바로가기",
+      "docs": [
+        "신분증",
+        "주민등록등본",
+        "자격확인서류"
+      ],
+      "tags": [
+        "다자녀",
+        "family",
+        "정부지원"
+      ]
+    },
+    {
+      "id": "gov-393000000129",
+      "category": "youth",
+      "categoryName": "🧑‍🎓 청년 지원",
+      "title": "산업체노동자 장학금",
+      "benefitBadge": "현금(장학금)",
+      "target": "○ 협약대학(경기과기대,안산대, 신안산대, 한국공학대학교) 재학 중인 산업체 노동자 34세 이하",
+      "summary": "산업체 위탁교육학과 대학생에게 수업료 지원",
+      "details": [
+        "산업체 위탁교육학과 대학생의 수업료 지원(연간 200만원 이내)",
+        "협약대학에 재학 중인 산업체 노동자 대학생",
+        "협약대학 : 경기과학기술대, 신안산대, 안산대, 한국공학대",
+        "경기도내 산업체에 6개월 이상 근무자"
+      ],
+      "agency": "재단법인안산인재육성재단",
+      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1004048&bnefType=all&svcId=393000000129",
+      "applyName": "정부24 바로가기",
+      "docs": [
+        "신분증",
+        "주민등록등본",
+        "자격확인서류"
+      ],
+      "tags": [
+        "대학생",
+        "youth",
         "정부지원"
       ]
     }
