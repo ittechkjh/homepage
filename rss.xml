@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 10 Dec 2026 10:19:52 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 01:13:19 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] -100억 손실을 딛고 일으킨 16년 차 전업 트레이더의 주식 매매 및 멘탈 관리법]]></title>
+      <link>https://crytopnl.com/posts/finance-20261210-1125</link>
+      <description><![CDATA[주식 시장에서 지속 가능한 수익을 내는 것은 모든 개인 투자자들의 꿈입니다. 하지만 변동성이 큰 하락장을 맞이하면 누구나 심리적인 흔들림을 겪게 되고, 감정에 휘둘린 매매로 더 큰 손실을 보곤 합니다. 130만 원으로 시작해 300억 원의 누적 수익을 기록하고, 하락장에서 100억 원 상당의 손실을 보면서도 다시 일어선 16년 차 전업 트레이더의 실전 경험...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Thu, 10 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261210-1125</guid>
+    </item>
     <item>
       <title><![CDATA[🔭 [코인 전망] 연준의 고금리 장기화 파고와 비트코인 ETF 수급 반전: 매크로 긴축 속 암호화폐 시장 사수 전략]]></title>
       <link>https://crytopnl.com/posts/forecast-20261210-1211</link>
@@ -438,15 +447,6 @@
       <author><![CDATA[10년차 재테크 에디터]]></author>
       <pubDate>Wed, 18 Nov 2026 09:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261118-1219</guid>
-    </item>
-    <item>
-      <title><![CDATA[🔭 [코인 전망] 비트코인 4년 반감기 사이클과 이더리움 부가가치 전환: 2027~2029년 퀀트 로드맵]]></title>
-      <link>https://crytopnl.com/posts/forecast-20261117-1517</link>
-      <description><![CDATA[### 1. 도입부: 디지털 희소성과 글로벌 금융 체제 개편의 변곡점 가상자산 시장이 거시 매크로 금리 부담과 규제 불확실성이라는 짙은 안개 속에서 새로운 4년 반감기 국면을 통과하고 있습니다. 단기 가격 변동성에 흔들리는 시장 참여자들과 달리, 퀀트 모델 관점에서 현재 비트코인의 가격 궤적은 지난 10여 년간 누적된 과거 데이터와 역사적 예측 범위를 단 ...]]></description>
-      <category><![CDATA[🔭 코인 전망]]></category>
-      <author><![CDATA[크립토 퀀트 전망팀]]></author>
-      <pubDate>Wed, 18 Nov 2026 09:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261117-1517</guid>
     </item>
     <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
