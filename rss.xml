@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Sat, 12 Dec 2026 02:23:05 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 11:48:54 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] 강남 급매물 폭증 대 전세난 심화, 극과 극 서울 부동산 시장의 시그널과 실전 전략]]></title>
+      <link>https://crytopnl.com/posts/finance-20261211-1048</link>
+      <description><![CDATA[안녕하세요! 10년 차 재테크·금융 콘텐츠 에디터입니다. 최근 서울 부동산 시장을 보면 참 이상하고 묘한 현상이 벌어지고 있습니다. 한쪽에서는 "강남 3구 매물이 하루 만에 수백 건 몰리고 3억~4억 원 낮춘 급매가 나온다" 는 뉴스 폭풍이 불고 있고, 다른 한쪽에서는 "4년 만에 돌아온 전셋값 청구서에 임차인들이 비명을 지르고 있다" 는 소식이 들려옵니다...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Sat, 12 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261211-1048</guid>
+    </item>
     <item>
       <title><![CDATA[🔭 [코인 전망] 비트코인 6만달러선 위협: 과거 약세장과 다른 4가지 결정적 변곡점 분석]]></title>
       <link>https://crytopnl.com/posts/forecast-20261211-1040</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[시황분석팀 (AI)]]></author>
       <pubDate>Thu, 19 Nov 2026 04:39:33 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/report-20261119-1339</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
-      <link>https://crytopnl.com/posts/1788484987748</link>
-      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
