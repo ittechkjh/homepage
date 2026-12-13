@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-12T10:07:22.177Z",
+  "updatedAt": "2026-12-13T07:58:08.904Z",
   "source": "행정안전부 대한민국 공공서비스(혜택) 정보 API (data.go.kr)",
-  "totalCount": 845,
+  "totalCount": 846,
   "policies": [
     {
       "id": "traffic-curated-01",
@@ -20866,6 +20866,31 @@
       "tags": [
         "전세자금",
         "housing",
+        "정부지원"
+      ]
+    },
+    {
+      "id": "gov-383000000113",
+      "category": "youth",
+      "categoryName": "🧑‍🎓 청년 지원",
+      "title": "안양 청년 월세 지원",
+      "benefitBadge": "현금",
+      "target": "○ 지원대상 : 안양시 거주 19~39세 무주택자 이며  부모와 별도 거주하는 청년 가구\r\n○ 소득기준  : 기본 중위 소득 120% 이하  \r\n○ 재산기준 :  총 재산가액 130백만원 이하",
+      "summary": "청년에게 월 임차료 지원",
+      "details": [
+        "안양시 거주 무주택 청년가구에게 월 임차료 중 최대 20만원을 최대 12개월 지원"
+      ],
+      "agency": "경기도 안양시",
+      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1001405&bnefType=all&svcId=383000000113",
+      "applyName": "정부24 바로가기",
+      "docs": [
+        "신분증",
+        "주민등록등본",
+        "자격확인서류"
+      ],
+      "tags": [
+        "청년",
+        "youth",
         "정부지원"
       ]
     },
