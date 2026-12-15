@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Mon, 14 Dec 2026 09:57:57 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 04:09:26 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 비트코인 4만7천불 공방전과 마이크로스트래티지 재매입 구조 분석]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261214-1721</link>
+      <description><![CDATA[현재 암호화폐 시장은 주초부터 이어진 변동성 장세 속에서 중요한 변곡점을 지나고 있습니다. 비트코인은 4만7천 달러 선을 오가며 치열한 공방전을 벌이고 있으며, 주말 사이 미국 예산안 타결 소식으로 단기 셧다운 우려는 해소되었으나 여전히 거시경제와 펀더멘털 측면에서 복합적인 신호들이 교차하고 있습니다. 특히 미국 연은의 단기 국채 매입 재개와 일본은행의 금...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Mon, 14 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261214-1721</guid>
+    </item>
     <item>
       <title><![CDATA[🔭 [코인 전망] 비트코인 급락의 본질과 월가 기관 수급의 매집 메커니즘 분석]]></title>
       <link>https://crytopnl.com/posts/forecast-20261214-1714</link>
@@ -429,15 +438,6 @@
       <author><![CDATA[크립토 퀀트 전망팀]]></author>
       <pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261123-1319</guid>
-    </item>
-    <item>
-      <title><![CDATA[[재테크 팁] 빈곤의 악순환을 자르는 단호한 결단: 가난의 고리를 끊는 실전 자산 독립법]]></title>
-      <link>https://crytopnl.com/posts/finance-20261121-1046</link>
-      <description><![CDATA[사회생활을 막 시작한 초년생이나 열심히 일해도 돈이 모이지 않아 답답함을 느끼는 2040 직장인이라면 한 번쯤 '왜 나만 제자리걸음일까?'라는 고민을 해보셨을 겁니다. 열심히 월급을 받아서 성실하게 모으려 해도, 집안의 경제적 짐을 온전히 짊어져야 하거나 경제적 지식의 부재로 인해 빈곤의 굴레에서 벗어나지 못하는 경우가 많습니다. 가난을 벗어나는 과정은 단...]]></description>
-      <category><![CDATA[💰 재테크 팁]]></category>
-      <author><![CDATA[10년차 재테크 에디터]]></author>
-      <pubDate>Sun, 22 Nov 2026 09:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261121-1046</guid>
     </item>
     <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
