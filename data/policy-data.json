@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T08:35:21.358Z",
+  "updatedAt": "2026-12-15T14:40:01.959Z",
   "source": "행정안전부 대한민국 공공서비스(혜택) 정보 API (data.go.kr)",
   "totalCount": 845,
   "policies": [
@@ -21516,33 +21516,6 @@
       ]
     },
     {
-      "id": "gov-383000000192",
-      "category": "utility",
-      "categoryName": "💡 공공요금 감면",
-      "title": "녹색건축물 조성 보조금 지원",
-      "benefitBadge": "현금",
-      "target": "「건축법」제22조에 따라 사용승인을 받은 후 15년이 지난 주택\r\n(단,「도시 및 주거환경정비법」에 따라 정비구역으로 지정된 구역 내 주택은 제외)",
-      "summary": "노후 건축물 에너지 비용절감 온실가스 배출량 감축을 위한 에너지성능 향상 공사비 일부지원",
-      "details": [
-        "지원대상 : 건축법 제22조에 따라 사용승인을 받은 후 15년이 지난 주택",
-        "지원금액 : 1세대 당 최대 5백만원 한도, 총 사업비의 50~90%",
-        "사업대상 : 에너지 성능 개선을 위한 공사(외부창호 성능개선 또는 LED 교체)"
-      ],
-      "agency": "경기도 안양시",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=803787&bnefType=all&svcId=383000000192",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "에너지",
-        "utility",
-        "정부지원"
-      ]
-    },
-    {
       "id": "gov-383000000194",
       "category": "family",
       "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
@@ -22659,6 +22632,34 @@
       ],
       "tags": [
         "대학생",
+        "youth",
+        "정부지원"
+      ]
+    },
+    {
+      "id": "gov-393000000135",
+      "category": "youth",
+      "categoryName": "🧑‍🎓 청년 지원",
+      "title": "청년 창업·취업 학원비 지원",
+      "benefitBadge": "현금(장학금)",
+      "target": "○ 창업, 취업을 위해 학원에 다니고 있는 18~39세 미취업 청소년·청년\r\n○ 미취업(주 근로시간이 30시간 미만이며 사업자등록이 되어있지 않은 자",
+      "summary": "창·취업을 위한 훈련 수강료 중 본인부담 학원비 반값 지원(200만원 이내)",
+      "details": [
+        "창·취업을 위한 훈련(학원)수강 중인 미취업 청년에게 수강료 중 본인부담의 반값 지원(200만원 이내)",
+        "※ 직업훈련 : 고용노동부가 지원하는 교육과정",
+        "세 이상 ~ 39세 이하",
+        "※ 저소득층 또는 세 자녀 이상 가정의 경우 직업훈련 수강료 中 국가지원금 등을 제외한 본인부담금 지원"
+      ],
+      "agency": "재단법인안산인재육성재단",
+      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1005432&bnefType=all&svcId=393000000135",
+      "applyName": "정부24 바로가기",
+      "docs": [
+        "신분증",
+        "주민등록등본",
+        "자격확인서류"
+      ],
+      "tags": [
+        "청년",
         "youth",
         "정부지원"
       ]
