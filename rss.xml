@@ -5,7 +5,7 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 17 Dec 2026 02:15:54 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 04:04:11 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
     <item>
       <title><![CDATA[[재테크 팁] 연말 증시와 비트코인 폭락장, 지금이 매수 기회일까?]]></title>
@@ -449,13 +449,13 @@
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261124-1305</guid>
     </item>
     <item>
-      <title><![CDATA[🔭 [코인 전망] 비트코인 4년 주기설의 균열: AI 연산 인프라 기회비용과 매크로 금리 경로에 따른 정밀 퀀트 시나리오]]></title>
-      <link>https://crytopnl.com/posts/forecast-20261124-1254</link>
-      <description><![CDATA[### 1. 도입부: 전통적 주기설의 변곡점과 비트코인 Valuation의 재정의 비트코인(BTC) 시장이 과거 반복되던 '4년 반향/반감기 주기설'의 단순 패턴에서 벗어나 거시 경제 매크로(Macro) 변수 및 AI 산업 연산 자원(Computing Power)과의 극심한 기회비용 경쟁이라는 새로운 변곡점에 직면했습니다. 비트코인이 $55,000 레벨까지...]]></description>
-      <category><![CDATA[🔭 코인 전망]]></category>
-      <author><![CDATA[크립토 퀀트 전망팀]]></author>
-      <pubDate>Tue, 24 Nov 2026 22:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261124-1254</guid>
+      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
+      <link>https://crytopnl.com/posts/1788484987748</link>
+      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
+      <category><![CDATA[💬 자유 토론]]></category>
+      <author><![CDATA[admin]]></author>
+      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
