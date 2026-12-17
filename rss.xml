@@ -5,7 +5,7 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 17 Dec 2026 08:03:56 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 08:19:58 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
     <item>
       <title><![CDATA[[재테크 팁] 연말 증시와 비트코인 폭락장, 지금이 매수 기회일까?]]></title>
@@ -431,15 +431,6 @@
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261125-1557</guid>
     </item>
     <item>
-      <title><![CDATA[🔭 [코인 전망] 원화 스테이블코인(KRW-S) 법안 긴급 진단: 미 지니어스법 비교 및 비트코인 변곡점 대응 전략]]></title>
-      <link>https://crytopnl.com/posts/forecast-20261125-1512</link>
-      <description><![CDATA[### 1. 도입부: 디지털자산 2단계 입법과 원화 스테이블코인 규제 국면 글로벌 디지털자산 시장이 비트코인 현물 ETF 유출입 흐름과 거시 경제 변수(매크로) 사이에서 거대한 변곡점을 통과하고 있습니다. 특히 국내에서는 디지털자산기본법 2단계 입법 정부안의 윤곽이 드러나며 ‘원화 스테이블코인(가칭 원스코, KRW-S)’의 제도권 진입 및 진입 규제 체계에...]]></description>
-      <category><![CDATA[🔭 코인 전망]]></category>
-      <author><![CDATA[크립토 퀀트 전망팀]]></author>
-      <pubDate>Wed, 25 Nov 2026 22:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261125-1512</guid>
-    </item>
-    <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
       <link>https://crytopnl.com/posts/1788484987748</link>
       <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
@@ -456,6 +447,15 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
+    </item>
+    <item>
+      <title><![CDATA[2강 1단원 가상자산 투자의 첫걸음, 비트코인과 알트코인의 연결고리]]></title>
+      <link>https://crytopnl.com/posts/1788349801462</link>
+      <description><![CDATA[1. 초보 투자자의 흔한 착각과 현실 착각: 비트코인은 비싸 보여서 저렴한 알트코인을 매수해 수십 배의 수익(대박)을 노림. 현실: 알트코인은 높은 변동성으로 급등할 수도 있지만, 순식간에 원금을 잃을 위험이 매우 큼. 2. 비트코인과 알트코인의 핵심 관계 기축통화이자 맏형: 비트코인은 가상자산 시장 전체의 흐름을 좌우하는 나침반 역할을 함. 유기적 상관관...]]></description>
+      <category><![CDATA[📈 트레이딩자료]]></category>
+      <author><![CDATA[admin]]></author>
+      <pubDate>Wed, 02 Sep 2026 11:50:01 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/1788349801462</guid>
     </item>
   </channel>
 </rss>
