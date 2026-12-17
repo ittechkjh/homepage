@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Wed, 16 Dec 2026 19:24:29 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 02:15:54 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] 연말 증시와 비트코인 폭락장, 지금이 매수 기회일까?]]></title>
+      <link>https://crytopnl.com/posts/finance-20261216-1638</link>
+      <description><![CDATA[안녕하세요. 10년 차 재테크 블로거입니다. 연말이 다가올수록 증시와 코인 시장은 수많은 뉴스에 휩싸입니다. "경기 침체가 온다", "금리를 인상하면 1년 동안 지옥이 펼쳐진다" 같은 무시무시한 공포성 헤드라인이 쏟아지며 투자자들의 마음을 흔들어 놓죠. 막상 내 계좌의 자산이 곤두박질치면 '정말 시장이 끝난 것 아닐까?' 하는 불안감이 엄습합니다. 하지만 ...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Wed, 16 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261216-1638</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] "자식에게 줄 생각 마세요" 5060 부모 세대의 은퇴 후 자산 관리 및 상속 전략]]></title>
       <link>https://crytopnl.com/posts/finance-20261216-1659</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[크립토 퀀트 전망팀]]></author>
       <pubDate>Tue, 24 Nov 2026 22:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261124-1254</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
-      <link>https://crytopnl.com/posts/1788484987748</link>
-      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
