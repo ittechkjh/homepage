@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Mon, 21 Dec 2026 04:06:24 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 18:51:46 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 온도 파이낸스, 전저점 붕괴와 경영권 분쟁 속 퀀트 분석 및 매매 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261221-1256</link>
+      <description><![CDATA[현재 암호화폐 시장은 매크로 변동성과 프로젝트 내부 이슈가 맞물리며 거센 변곡점을 지나고 있습니다. 그중에서도 실물자산(RWA) 토큰화의 선두 주자로 꼽히는 온도 파이낸스가 기존 전저점을 깨고 내려앉으며 투자자들의 깊은 우려를 자아내고 있습니다. 단순한 가격 조정을 넘어 대규모 락업 해제, 상속세 납부 기한, 그리고 경영권 분쟁이라는 다중 악재가 겹친 현재...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Mon, 21 Dec 2026 05:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261221-1256</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 코로나 100배 수익 신화 빌 애크먼의 다음 타깃: AI 버블 속 '사이버 보안' 헷지와 가치주 선별법]]></title>
       <link>https://crytopnl.com/posts/finance-20261220-1908</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 손익 계산 프로세스 플로우차트]]></title>
-      <link>https://crytopnl.com/posts/1788483904960</link>
-      <description><![CDATA[[전체 프로세스] 1. 업비트/빗썸에서 엑셀 다운로드 2. CrytoPnL에 업로드 3. FIFO 기준으로 자동 계산 4. 종목별 실현손익 확인 5. 세금 예상액 확인 + 결과 공유 [핵심 공식 다시 정리] 1. 총수입금액(매도대금) – 필요경비(취득가액+수수료) – 기본공제 250만 원 2. 여기에 22%를 곱하면 납부할 세금이 나옵니다. 3. 2026년...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
     </item>
   </channel>
 </rss>
