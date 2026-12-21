@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Mon, 21 Dec 2026 18:51:46 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 23:39:32 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] 부동산 세제개편 확정 총정리: 서울 아파트 급매 증가와 매물 증감 2가지 시나리오 완벽 대비법]]></title>
+      <link>https://crytopnl.com/posts/finance-20261221-1305</link>
+      <description><![CDATA[부동산 시장에서 세금과 정책은 자산의 향방을 가르는 가장 결정적인 나침반입니다. 최근 확정된 세제개편안 소식에 "서울 아파트에 정말 급매물이 쏟아질까?", "지금 집을 사야 할까, 아니면 더 기다려야 할까?"라는 고민을 안고 계신 1주택자 및 무주택 실수요자분들이 많으실 겁니다. 취학이나 이직 등으로 전세를 주고 다른 곳에 거주하는 비거주 1주택자부터 고가...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Mon, 21 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261221-1305</guid>
+    </item>
     <item>
       <title><![CDATA[🔭 [코인 전망] 온도 파이낸스, 전저점 붕괴와 경영권 분쟁 속 퀀트 분석 및 매매 전략]]></title>
       <link>https://crytopnl.com/posts/forecast-20261221-1256</link>
@@ -438,15 +447,6 @@
       <author><![CDATA[크립토 퀀트 전망팀]]></author>
       <pubDate>Sun, 29 Nov 2026 09:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261128-1105</guid>
-    </item>
-    <item>
-      <title><![CDATA[[재테크 팁] 마이크로스트래티지 MSCI 지수 퇴출, 비트코인 홀더가 알아야 할 모든 것]]></title>
-      <link>https://crytopnl.com/posts/finance-20261128-1050</link>
-      <description><![CDATA[비트코인 투자자라면 최근 세계 최대 자산가들의 행보와 주요 주가지수 편출입 소식에 가슴이 철렁 내려앉은 적이 있으실 겁니다. 특히 비트코인을 막대한 규모로 보유한 기업들이 글로벌 지수에서 잇따라 제외되면서, '이러다 비트코인 시장까지 큰 충격을 받는 것 아닐까?' 하는 불안감이 커지고 있죠. 자산 관리를 해나가며 변동성 큰 시장에서 내 자산을 지키기 위해서...]]></description>
-      <category><![CDATA[💰 재테크 팁]]></category>
-      <author><![CDATA[10년차 재테크 에디터]]></author>
-      <pubDate>Sat, 28 Nov 2026 22:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261128-1050</guid>
     </item>
     <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
