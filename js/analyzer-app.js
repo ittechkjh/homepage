@@ -1728,6 +1728,20 @@ const App = {
         if (totalEvalEl) totalEvalEl.innerHTML = evalWarningHtml;
         if (holdValEl) holdValEl.innerHTML = evalWarningHtml;
 
+        const netDepositRoiEl = document.getElementById('cardNetDepositRoi');
+        if (netDepositRoiEl) {
+            if (netDeposits > 0) {
+                const netDiff = totalEvaluatedValue - netDeposits;
+                const netRoi = (netDiff / netDeposits) * 100;
+                const sign = netDiff > 0 ? '+' : '';
+                netDepositRoiEl.textContent = `${sign}${this.formatCurrency(netDiff)} (${sign}${netRoi.toFixed(2)}%)`;
+                netDepositRoiEl.className = this.getProfitColorClass(netDiff);
+            } else {
+                netDepositRoiEl.textContent = '원화 입금 내역 없음';
+                netDepositRoiEl.className = '';
+            }
+        }
+
         const feesEl = document.getElementById('cardTotalFees');
         const winRateEl = document.getElementById('cardWinRate');
         if (feesEl) feesEl.textContent = this.formatCurrency(totalFees);
