@@ -1691,15 +1691,42 @@ const App = {
         const netDepositEl = document.getElementById('cardNetDeposit');
         if (investedEl) investedEl.textContent = this.formatCurrency(currentPortfolioCost);
         if (cumBuyEl) cumBuyEl.textContent = this.formatCurrency(totalCumulativeBuy);
-        if (netDepositEl) netDepositEl.textContent = this.formatCurrency(netDeposits);
+        if (netDepositEl) {
+            const tInfo = this.state.reportData ? this.state.reportData.transfers : null;
+            if (tInfo && (tInfo.totalKrwDeposit > 0 || tInfo.totalKrwWithdraw > 0)) {
+                netDepositEl.innerHTML = `${this.formatCurrency(netDeposits)} <span class="text-[10px] text-slate-400 font-normal">(입금 ${this.formatCurrency(tInfo.totalKrwDeposit)} - 출금 ${this.formatCurrency(tInfo.totalKrwWithdraw)})</span>`;
+            } else {
+                netDepositEl.textContent = this.formatCurrency(netDeposits);
+            }
+        }
 
         const totalEvaluatedValue = (this.state.reportData && this.state.reportData.totalCurrentValue !== undefined && this.state.reportData.totalCurrentValue > 0)
             ? this.state.reportData.totalCurrentValue
             : Math.max(0, calculatedCurrentVal);
         const totalEvalEl = document.getElementById('cardTotalEvaluatedValue');
         const holdValEl = document.getElementById('cardCurrentHoldingValue');
-        if (totalEvalEl) totalEvalEl.textContent = this.formatCurrency(totalEvaluatedValue);
-        if (holdValEl) holdValEl.textContent = this.formatCurrency(totalEvaluatedValue);
+
+        // Detect coins using fallback/avg_buy instead of live exchange API price
+        let fallbackValSum = 0;
+        const fallbackCoinNames = [];
+        if (this.state.reportData && this.state.reportData.coinSummaries) {
+            this.state.reportData.coinSummaries.forEach(c => {
+                if ((parseFloat(c.holdingQty) || 0) > 1e-8 && (c.priceSource === 'avg_buy' || c.priceSource === 'fallback')) {
+                    const cv = parseFloat(c.currentValue) || 0;
+                    if (cv >= 50) {
+                        fallbackValSum += cv;
+                        fallbackCoinNames.push(`${c.coinSymbol}(${this.formatCurrency(cv)})`);
+                    }
+                }
+            });
+        }
+        const evalFormatted = this.formatCurrency(totalEvaluatedValue);
+        const evalWarningHtml = fallbackValSum > 0
+            ? `${evalFormatted} <span class="text-[10px] text-amber-400 font-normal" title="실시간 시세 API 미수신(상폐·심볼변경 등): ${fallbackCoinNames.join(', ')}">(시세미연동 ${fallbackCoinNames.length}종 ${this.formatCurrency(fallbackValSum)} 포함)</span>`
+            : evalFormatted;
+
+        if (totalEvalEl) totalEvalEl.innerHTML = evalWarningHtml;
+        if (holdValEl) holdValEl.innerHTML = evalWarningHtml;
 
         const feesEl = document.getElementById('cardTotalFees');
         const winRateEl = document.getElementById('cardWinRate');
@@ -1724,8 +1751,8 @@ const App = {
         const stakingRecords = (data.staking && Array.isArray(data.staking.records)) ? data.staking.records : [];
         const coinSummaries = Array.isArray(data.coinSummaries) ? data.coinSummaries : [];
 
-        // Major stakeable coins to surface holding quantities alongside explicit staking records
-        const STAKEABLE_SYMBOLS = new Set(['POL', 'MATIC', 'ADA', 'SOL', 'ETH', 'ATOM', 'SUI', 'DOT', 'TRX', 'NEAR', 'AVAX']);
+        // Only show user's designated staking coins (ADA, POL/MATIC, SOL) + any explicit staking records
+        const STAKEABLE_SYMBOLS = new Set(['POL', 'MATIC', 'ADA', 'SOL']);
         const mergedMap = {};
 
         stakingRecords.forEach(rec => {
