@@ -522,7 +522,8 @@ const ProfitCalculator = {
                     const currentBuy = buyQueue[0];
                     const matchQty = Math.min(sellQtyRemaining, currentBuy.remainingQty);
 
-                    tradeCostBasis += matchQty * currentBuy.price;
+                    const unitCost = currentBuy.isUnverifiedDeposit ? (trade.price || 0) : currentBuy.price;
+                    tradeCostBasis += matchQty * unitCost;
                     tradeBuyFees += matchQty * currentBuy.feePerUnit;
 
                     currentBuy.remainingQty -= matchQty;
@@ -570,13 +571,18 @@ const ProfitCalculator = {
             } else if (trade.type === '코인입금' || trade.type === '입금' || trade.type.includes('입금') || trade.type === '스테이킹보상') {
                 // 코인 입금 / 스테이킹 보상: 대기열에 추가
                 totalDepositQty += (trade.quantity || 0);
+                const depPrice = trade.price || 0;
+                const depAmt = trade.amount || (trade.quantity * depPrice);
+                const isStakingReward = trade.type === '스테이킹보상';
+                const isUnverifiedDeposit = !isStakingReward && depPrice <= 0 && depAmt <= 0;
                 buyQueue.push({
                     quantity: trade.quantity,
                     remainingQty: trade.quantity,
-                    price: trade.price || 0,
+                    price: depPrice,
                     feePerUnit: 0,
                     time: trade.time,
-                    tradeAmount: trade.amount || (trade.quantity * (trade.price || 0))
+                    tradeAmount: depAmt,
+                    isUnverifiedDeposit: isUnverifiedDeposit
                 });
             }
         });
@@ -704,7 +710,7 @@ const ProfitCalculator = {
                 totalSellQty += trade.quantity;
 
                 const sellQty = trade.quantity;
-                const costBasis = sellQty * avgBuyPrice;
+                const costBasis = avgBuyPrice > 0 ? (sellQty * avgBuyPrice) : (trade.amount || 0);
                 const netSellProceeds = trade.amount - effectiveFee;
                 const tradeProfit = netSellProceeds - costBasis;
                 const tradeRoi = costBasis > 0 ? (tradeProfit / costBasis) * 100 : 0;
@@ -742,10 +748,14 @@ const ProfitCalculator = {
             } else if (trade.type === '코인입금' || trade.type === '입금' || trade.type.includes('입금') || trade.type === '스테이킹보상') {
                 totalDepositQty += (trade.quantity || 0);
                 const depAmount = trade.amount || (trade.quantity * (trade.price || 0));
+                const isStakingReward = trade.type === '스테이킹보상';
                 holdingQty += trade.quantity;
                 if (depAmount > 0) {
                     holdingCost += depAmount;
                     avgBuyPrice = holdingQty > 1e-8 ? holdingCost / holdingQty : 0;
+                } else if (!isStakingReward && avgBuyPrice > 0) {
+                    // Preserve existing average buy price when external deposit has no cost basis
+                    holdingCost += trade.quantity * avgBuyPrice;
                 }
             }
         });

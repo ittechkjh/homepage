@@ -1562,6 +1562,7 @@ const App = {
             }
 
             this.renderSummaryCards();
+            this.renderStakingSection();
             this.updateTrackerUI();
             this.renderCoinsTable();
             try { ChartManager.renderPortfolioDoughnutChart(this.state.reportData.coinSummaries); } catch(e) {}
@@ -1590,6 +1591,7 @@ const App = {
 
     renderAll: function () {
         this.renderSummaryCards();
+        this.renderStakingSection();
         this.updateTrackerUI();
         this.renderCoinsTable();
         this.renderAllActivitiesTable();
@@ -1653,7 +1655,9 @@ const App = {
             : calculatedUnrealized;
         const currentPortfolioCost = (sumHoldingCost > 0) ? sumHoldingCost : ((s.currentPortfolioCost && s.currentPortfolioCost > 0) ? s.currentPortfolioCost : 0);
         const totalRealizedProfit = (s.totalRealizedProfit !== undefined && s.totalRealizedProfit !== 0) ? s.totalRealizedProfit : sumRealized;
-        const totalRealizedRoi = currentPortfolioCost > 0 ? (totalRealizedProfit / currentPortfolioCost) * 100 : (s.totalRealizedRoi || 0);
+        const totalRealizedRoi = (s.totalRealizedRoi !== undefined && s.totalRealizedRoi !== 0)
+            ? s.totalRealizedRoi
+            : (currentPortfolioCost > 0 ? (totalRealizedProfit / currentPortfolioCost) * 100 : 0);
         const unrealizedRoi = currentPortfolioCost > 0 ? (totalUnrealized / currentPortfolioCost) * 100 : 0;
         const totalFees = (s.totalFees !== undefined && s.totalFees !== 0) ? s.totalFees : sumFees;
         const totalCumulativeBuy = (s.totalCumulativeBuyAmount && s.totalCumulativeBuyAmount > 0) ? s.totalCumulativeBuyAmount : sumCumBuy;
@@ -1705,6 +1709,119 @@ const App = {
         const sellTrades = (s.totalSellTrades !== undefined && s.totalSellTrades > 0) ? s.totalSellTrades : sumSells;
         const winRate = (winTrades + lossTrades > 0) ? (winTrades / (winTrades + lossTrades)) * 100 : (s.totalWinRate || 0);
         if (winRateEl) winRateEl.textContent = winRate.toFixed(1) + '% (' + winTrades + '승 ' + lossTrades + '패 / 청산 ' + sellTrades + '건, 총 ' + totalTradesCount + '건)';
+    },
+
+    renderStakingSection: function () {
+        const panel = document.getElementById('stakingPortfolioPanel');
+        if (!panel) return;
+
+        const data = this.state.reportData;
+        if (!data) {
+            panel.classList.add('hidden');
+            return;
+        }
+
+        const stakingRecords = (data.staking && Array.isArray(data.staking.records)) ? data.staking.records : [];
+        const coinSummaries = Array.isArray(data.coinSummaries) ? data.coinSummaries : [];
+
+        // Major stakeable coins to surface holding quantities alongside explicit staking records
+        const STAKEABLE_SYMBOLS = new Set(['POL', 'MATIC', 'ADA', 'SOL', 'ETH', 'ATOM', 'SUI', 'DOT', 'TRX', 'NEAR', 'AVAX']);
+        const mergedMap = {};
+
+        stakingRecords.forEach(rec => {
+            const sym = (rec.symbol || '').toUpperCase();
+            if (!sym) return;
+            mergedMap[sym] = {
+                symbol: sym,
+                stakedQty: rec.currentStakedQty || rec.stakedQty || 0,
+                rewardQty: rec.rewardQty || 0,
+                holdingQty: 0,
+                currentPrice: 0,
+                koreanName: (typeof UpbitAPI !== 'undefined' ? UpbitAPI.getKoreanName('KRW-' + sym) : sym)
+            };
+        });
+
+        coinSummaries.forEach(c => {
+            const sym = (c.coinSymbol || (c.market ? c.market.replace('KRW-', '') : '')).toUpperCase();
+            if (!sym) return;
+            const hQty = parseFloat(c.holdingQty) || 0;
+            const cPrice = parseFloat(c.currentPrice) || 0;
+            if (mergedMap[sym] || (STAKEABLE_SYMBOLS.has(sym) && hQty > 1e-8)) {
+                if (!mergedMap[sym]) {
+                    mergedMap[sym] = {
+                        symbol: sym,
+                        stakedQty: 0,
+                        rewardQty: 0,
+                        holdingQty: 0,
+                        currentPrice: 0,
+                        koreanName: c.koreanName || (typeof UpbitAPI !== 'undefined' ? UpbitAPI.getKoreanName('KRW-' + sym) : sym)
+                    };
+                }
+                mergedMap[sym].holdingQty += hQty;
+                if (cPrice > 0) mergedMap[sym].currentPrice = cPrice;
+            }
+        });
+
+        const rows = Object.values(mergedMap).filter(r => r.stakedQty > 0 || r.rewardQty > 0 || r.holdingQty > 1e-8);
+        if (rows.length === 0) {
+            panel.classList.add('hidden');
+            return;
+        }
+
+        rows.sort((a, b) => (b.holdingQty * b.currentPrice + b.stakedQty * b.currentPrice) - (a.holdingQty * a.currentPrice + a.stakedQty * a.currentPrice));
+
+        let totalStakingValue = 0;
+        let totalRewardValue = 0;
+        const cardsHtml = rows.map(r => {
+            const displayQty = r.stakedQty > 0 ? r.stakedQty : r.holdingQty;
+            const val = displayQty * r.currentPrice;
+            const rewVal = r.rewardQty * r.currentPrice;
+            totalStakingValue += val;
+            totalRewardValue += rewVal;
+
+            const qtyLabel = r.stakedQty > 0 ? '스테이킹 물량' : '보유 물량 (스테이킹 포함)';
+            return `
+              <div class="p-3.5 rounded-xl bg-navy-950/70 border border-navy-800/90 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-sm text-white">${r.koreanName || r.symbol}</span>
+                    <span class="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded">${r.symbol}</span>
+                  </div>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${r.stakedQty > 0 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700/40 text-slate-300 border border-slate-600/40'}">${qtyLabel}</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-base font-extrabold font-mono text-white">${displayQty.toLocaleString('ko-KR', { maximumFractionDigits: 4 })} <span class="text-xs font-normal text-slate-400">${r.symbol}</span></span>
+                  <span class="text-xs font-mono font-bold text-cyan-300">${val > 0 ? this.formatCurrency(val) : '-'}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 flex items-center justify-between border-t border-navy-800/70 pt-1.5">
+                  <span>누적 스테이킹 보상</span>
+                  <span class="font-mono font-bold ${r.rewardQty > 0 ? 'text-emerald-400' : 'text-slate-500'}">+${r.rewardQty.toLocaleString('ko-KR', { maximumFractionDigits: 6 })} ${r.symbol}${rewVal > 0 ? ` (${this.formatCurrency(rewVal)})` : ''}</span>
+                </div>
+              </div>
+            `;
+        }).join('');
+
+        panel.classList.remove('hidden');
+        panel.innerHTML = `
+          <div class="chart-card p-4 sm:p-5">
+            <div class="chart-header flex-wrap gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="chart-title">🪙 스테이킹 물량 &amp; 보상 현황</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-bold">${rows.length}종목</span>
+              </div>
+              <div class="text-xs text-muted flex items-center gap-3 flex-wrap">
+                <span>합산 평가금액: <strong class="text-white font-mono">${this.formatCurrency(totalStakingValue)}</strong></span>
+                ${totalRewardValue > 0 ? `<span>누적 보상가치: <strong class="text-emerald-400 font-mono">+${this.formatCurrency(totalRewardValue)}</strong></span>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${cardsHtml}
+            </div>
+            <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+              💡 거래소 엑셀에 별도 <b>‘스테이킹’</b> 행이 없는 경우(일반 거래내역만 포함 시), 매수 후 스테이킹 중인 물량은 위 카드의 <b>보유 물량(스테이킹 포함)</b>에 합산되어 표시됩니다.
+            </p>
+          </div>
+        `;
     },
 
     renderCoinsTable: function () {
