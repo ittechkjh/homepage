@@ -313,9 +313,11 @@ var UpbitParser = {
             // 2. 구분
             if (s.includes('매수') || s.includes('구매') || s === 'bid') { type = '매수'; category = 'trade'; continue; }
             if (s.includes('매도') || s.includes('판매') || s === 'ask') { type = '매도'; category = 'trade'; continue; }
+            if (s.includes('스테이킹보상') || (s.includes('스테이킹') && (s.includes('보상') || s.includes('이자') || s.includes('입금')))) { type = '스테이킹보상'; category = 'staking'; continue; }
+            if (s.includes('언스테이킹') || (s.includes('스테이킹') && s.includes('해지'))) { type = '언스테이킹'; category = 'staking'; continue; }
+            if (s.includes('스테이킹')) { type = '스테이킹'; category = 'staking'; continue; }
             if (s.includes('입금')) { type = s.includes('원화') ? '원화입금' : '코인입금'; category = 'transfer'; continue; }
             if (s.includes('출금')) { type = s.includes('원화') ? '원화출금' : '코인출금'; category = 'transfer'; continue; }
-            if (s.includes('스테이킹')) { type = '스테이킹보상'; category = 'staking'; continue; }
 
             // 3. 코인/마켓 탐색
             if (!rawMarketFound) {
@@ -361,10 +363,11 @@ var UpbitParser = {
             if (type === '원화입금' || type === '원화출금') {
                 amount = numbers[0];
                 quantity = numbers[0];
+                price = 1;
             } else {
                 quantity = numbers[0];
+                price = 0;
             }
-            price = 1;
             settlement = amount || quantity;
         }
 

@@ -574,14 +574,15 @@ const ProfitCalculator = {
                 const depPrice = trade.price || 0;
                 const depAmt = trade.amount || (trade.quantity * depPrice);
                 const isStakingReward = trade.type === '스테이킹보상';
-                const isUnverifiedDeposit = !isStakingReward && depPrice <= 0 && depAmt <= 0;
+                // If external coin deposit has no real KRW cost basis (0 or parser default 1 KRW), mark unverified so sell won't inflate 100% fake profit
+                const isUnverifiedDeposit = !isStakingReward && (depPrice <= 1 || depAmt <= (trade.quantity || 0) * 2);
                 buyQueue.push({
                     quantity: trade.quantity,
                     remainingQty: trade.quantity,
-                    price: depPrice,
+                    price: isUnverifiedDeposit ? 0 : depPrice,
                     feePerUnit: 0,
                     time: trade.time,
-                    tradeAmount: depAmt,
+                    tradeAmount: isUnverifiedDeposit ? 0 : depAmt,
                     isUnverifiedDeposit: isUnverifiedDeposit
                 });
             }
@@ -594,21 +595,8 @@ const ProfitCalculator = {
             holdingCost += (lot.remainingQty * lot.price) + (lot.remainingQty * lot.feePerUnit);
         });
 
-        // Dust & negligible holding cleanup (소수점 잔여 먼지/수수료 잔여 dust, 실질적 전량 매도/출금/마이그레이션 완료 처리)
-        const netBought = totalBuyQty;
-        const netHoldingRatio = netBought > 0 ? (holdingQty / netBought) : 0;
-        const totalOutflow = totalSellQty + totalWithdrawQty;
-        const remainingDiff = Math.abs(totalBuyQty + totalDepositQty - totalOutflow);
-        const isClosedOrDust = (
-            holdingQty <= 1e-4 ||
-            remainingDiff <= 0.01 ||
-            (totalBuyQty > 0 && Math.abs(totalBuyQty - totalOutflow) <= 0.01) ||
-            (totalBuyQty > 0 && totalOutflow >= totalBuyQty * 0.99) ||
-            (totalSellCount > 0 && netHoldingRatio < 0.02) ||
-            (holdingCost > 0 && holdingCost < 500)
-        );
-
-        if (isClosedOrDust) {
+        // Clean up only true floating-point dust (<= 1e-8) so legitimate holdings from active trading coins are never wiped
+        if (holdingQty <= 1e-8) {
             holdingQty = 0;
             holdingCost = 0;
         }
@@ -747,10 +735,12 @@ const ProfitCalculator = {
                 }
             } else if (trade.type === '코인입금' || trade.type === '입금' || trade.type.includes('입금') || trade.type === '스테이킹보상') {
                 totalDepositQty += (trade.quantity || 0);
-                const depAmount = trade.amount || (trade.quantity * (trade.price || 0));
+                const depPrice = trade.price || 0;
+                const depAmount = trade.amount || (trade.quantity * depPrice);
                 const isStakingReward = trade.type === '스테이킹보상';
+                const isUnverifiedDeposit = !isStakingReward && (depPrice <= 1 || depAmount <= (trade.quantity || 0) * 2);
                 holdingQty += trade.quantity;
-                if (depAmount > 0) {
+                if (!isUnverifiedDeposit && depAmount > 0) {
                     holdingCost += depAmount;
                     avgBuyPrice = holdingQty > 1e-8 ? holdingCost / holdingQty : 0;
                 } else if (!isStakingReward && avgBuyPrice > 0) {
@@ -760,21 +750,8 @@ const ProfitCalculator = {
             }
         });
 
-        // Dust & negligible holding cleanup (소수점 잔여 먼지/수수료 잔여 dust, 실질적 전량 매도/출금/마이그레이션 완료 처리)
-        const netBought = totalBuyQty;
-        const netHoldingRatio = netBought > 0 ? (holdingQty / netBought) : 0;
-        const totalOutflow = totalSellQty + totalWithdrawQty;
-        const remainingDiff = Math.abs(totalBuyQty + totalDepositQty - totalOutflow);
-        const isClosedOrDust = (
-            holdingQty <= 1e-4 ||
-            remainingDiff <= 0.01 ||
-            (totalBuyQty > 0 && Math.abs(totalBuyQty - totalOutflow) <= 0.01) ||
-            (totalBuyQty > 0 && totalOutflow >= totalBuyQty * 0.99) ||
-            (totalSellCount > 0 && netHoldingRatio < 0.02) ||
-            (holdingCost > 0 && holdingCost < 500)
-        );
-
-        if (isClosedOrDust) {
+        // Clean up only true floating-point dust (<= 1e-8)
+        if (holdingQty <= 1e-8) {
             holdingQty = 0;
             holdingCost = 0;
             avgBuyPrice = 0;
