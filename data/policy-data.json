@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-22T01:24:13.789Z",
+  "updatedAt": "2026-12-22T23:49:53.792Z",
   "source": "행정안전부 대한민국 공공서비스(혜택) 정보 API (data.go.kr)",
-  "totalCount": 848,
+  "totalCount": 847,
   "policies": [
     {
       "id": "traffic-curated-01",
@@ -9409,31 +9409,6 @@
       ],
       "agency": "서울특별시 서대문구",
       "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=1006234&bnefType=all&svcId=312000000123",
-      "applyName": "정부24 바로가기",
-      "docs": [
-        "신분증",
-        "주민등록등본",
-        "자격확인서류"
-      ],
-      "tags": [
-        "출산",
-        "family",
-        "정부지원"
-      ]
-    },
-    {
-      "id": "gov-312000000125",
-      "category": "family",
-      "categoryName": "👨‍👩‍👧‍👦 다자녀/가족",
-      "title": "임신축하금 지원",
-      "benefitBadge": "현금",
-      "target": "♥ 신청대상 : 출산예정일을 기준으로 1년 전부터 신청일 현재까지 계속하여 서대문구에 주민등록을 두고 실제 거주하고 있는 임산부\r\n   - 소득, 재산 기준 없음\r\n♥ 신청기간 : 출산예정일 전일까지(출산전이어야 함)",
-      "summary": "출산예정일 1년 전부터 현재까지 계속하여 서대문구에 주민등록을 두고 실제 거주 임신부지원",
-      "details": [
-        "현금지원 : 단태아 30만원, 쌍둥이 60만원, 세쌍둥이 이상 90만원"
-      ],
-      "agency": "서울특별시 서대문구",
-      "applyUrl": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2108203&bnefType=all&svcId=312000000125",
       "applyName": "정부24 바로가기",
       "docs": [
         "신분증",
