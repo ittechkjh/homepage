@@ -1230,7 +1230,7 @@ const UpbitAPI = {
             coin.priceSource = priceSource;
             coin.priceStatusText = priceStatusText;
 
-            if (hQty > 1e-4 && livePrice > 0 && (hQty * livePrice >= 50)) {
+            if (hQty > 1e-8 && livePrice > 0 && (hQty * livePrice >= 50)) {
                 coin.currentValue = hQty * livePrice;
                 coin.unrealizedProfit = coin.currentValue - hCost;
                 coin.unrealizedRoi = hCost > 0 ? (coin.unrealizedProfit / hCost) * 100 : 0;

@@ -1651,7 +1651,7 @@ const App = {
         const totalUnrealized = (this.state.reportData && this.state.reportData.totalUnrealizedProfit !== undefined && this.state.reportData.totalUnrealizedProfit !== 0)
             ? this.state.reportData.totalUnrealizedProfit
             : calculatedUnrealized;
-        const currentPortfolioCost = (s.currentPortfolioCost && s.currentPortfolioCost > 0) ? s.currentPortfolioCost : sumHoldingCost;
+        const currentPortfolioCost = (sumHoldingCost > 0) ? sumHoldingCost : ((s.currentPortfolioCost && s.currentPortfolioCost > 0) ? s.currentPortfolioCost : 0);
         const totalRealizedProfit = (s.totalRealizedProfit !== undefined && s.totalRealizedProfit !== 0) ? s.totalRealizedProfit : sumRealized;
         const totalRealizedRoi = currentPortfolioCost > 0 ? (totalRealizedProfit / currentPortfolioCost) * 100 : (s.totalRealizedRoi || 0);
         const unrealizedRoi = currentPortfolioCost > 0 ? (totalUnrealized / currentPortfolioCost) * 100 : 0;
@@ -1689,7 +1689,9 @@ const App = {
         if (cumBuyEl) cumBuyEl.textContent = this.formatCurrency(totalCumulativeBuy);
         if (netDepositEl) netDepositEl.textContent = this.formatCurrency(netDeposits);
 
-        const totalEvaluatedValue = Math.max(0, currentPortfolioCost + totalUnrealized);
+        const totalEvaluatedValue = (this.state.reportData && this.state.reportData.totalCurrentValue !== undefined && this.state.reportData.totalCurrentValue > 0)
+            ? this.state.reportData.totalCurrentValue
+            : Math.max(0, calculatedCurrentVal);
         const totalEvalEl = document.getElementById('cardTotalEvaluatedValue');
         const holdValEl = document.getElementById('cardCurrentHoldingValue');
         if (totalEvalEl) totalEvalEl.textContent = this.formatCurrency(totalEvaluatedValue);
@@ -1734,7 +1736,7 @@ const App = {
 
             const hQty = parseFloat(coin.holdingQty) || 0;
             const hCost = parseFloat(coin.holdingCost) || 0;
-            if (hQty > 1e-4 && currentPrice > 0 && (hQty * currentPrice >= 100) && hCost >= 100) {
+            if (hQty > 1e-8 && currentPrice > 0 && (hQty * currentPrice >= 50)) {
                 coin.unrealizedProfit = (hQty * currentPrice) - hCost;
                 coin.unrealizedRoi = hCost > 0 ? (coin.unrealizedProfit / hCost) * 100 : 0;
                 coin.currentValue = hQty * currentPrice;
