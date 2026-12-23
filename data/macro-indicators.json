@@ -1,7 +1,7 @@
 {
-  "lastUpdated": "2026-12-22",
-  "lastUpdatedTimeKst": "12. 22. 11:59",
-  "timestamp": 1797908361290,
+  "lastUpdated": "2026-12-23",
+  "lastUpdatedTimeKst": "12. 23. 10:56",
+  "timestamp": 1797990988892,
   "indicators": {
     "globalM2": {
       "value": "$108.5조",
@@ -10,7 +10,7 @@
       "text": "확장 국면",
       "source": "글로벌 주요국 중앙은행 M2 집계",
       "cycle": "월간 공시",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "fedFundsRate": {
       "value": 4.14,
@@ -19,7 +19,7 @@
       "text": "인하 사이클",
       "source": "미국 뉴욕 연방준비은행 (NY Fed 공식 공시)",
       "cycle": "공식 일일 공시",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "rrp": {
       "value": "$285.4B",
@@ -27,7 +27,7 @@
       "text": "유동성 방출",
       "source": "뉴욕 연방준비은행 일일 공시",
       "cycle": "뉴욕연은 일일",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "realYieldTIPS": {
       "value": 2.5,
@@ -35,7 +35,7 @@
       "text": "긴축적 유지",
       "source": "미국 재무부 실질 국채 금리",
       "cycle": "재무부 공시",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "yieldCurveSpread": {
       "value": 0.16,
@@ -43,15 +43,15 @@
       "text": "침체 우려 완화",
       "source": "미국 재무부 국채 수익률 곡선",
       "cycle": "국채 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "dxy": {
-      "value": 106.27,
-      "change": -0.33,
+      "value": 106.17,
+      "change": 0.11,
       "text": "달러 강세 (긴축 부담)",
       "source": "ICE U.S. Dollar Index (DX-Y)",
       "cycle": "외환 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "highYieldSpread": {
       "value": 3.23,
@@ -59,47 +59,47 @@
       "text": "글로벌 유동성 안정",
       "source": "ICE BofA US High Yield Spread",
       "cycle": "신용 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "nasdaqSpot": {
-      "value": 27897.9,
-      "change": 7.5,
+      "value": 27528.3,
+      "change": 7,
       "text": "기술주 상승 모멘텀",
       "source": "NASDAQ-100 (^NDX)",
       "cycle": "증시 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "sox": {
-      "value": 10125.6,
-      "change": 13.95,
+      "value": 9662.6,
+      "change": 9.3,
       "text": "반도체 강세 주도",
       "source": "PHLX Semiconductor Index (^SOX)",
       "cycle": "증시 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "vix": {
-      "value": 17,
+      "value": 17.35,
       "badge": "안정권",
       "text": "시장 심리 안정",
       "source": "CBOE Volatility Index (^VIX)",
       "cycle": "옵션 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "goldFut": {
-      "value": 3630.3,
-      "change": -0.23,
+      "value": 3613.1,
+      "change": -3.25,
       "text": "금값 조정",
       "source": "COMEX Gold Futures (GC=F)",
       "cycle": "원자재 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "wti": {
-      "value": 81.62,
-      "change": 4.19,
+      "value": 84.18,
+      "change": 3.28,
       "text": "고유가 인플레 우려",
       "source": "NYMEX Crude Oil Futures (CL=F)",
       "cycle": "원자재 벤치마크",
-      "lastUpdated": "2026-12-22"
+      "lastUpdated": "2026-12-23"
     },
     "onchain": {
       "realizedPrice": 52824.63,
@@ -109,54 +109,54 @@
     },
     "cryptoSnapshot": {
       "BTC": {
-        "price": 61599000,
-        "change24h": 0.8596129299999999,
-        "timestamp": 1797908360537
+        "price": 63716000,
+        "change24h": -1.66525195,
+        "timestamp": 1797990985352
       },
       "ETH": {
-        "price": 2036000,
-        "change24h": 0.9920634899999999,
-        "timestamp": 1797908358936
+        "price": 2054000,
+        "change24h": -1.5812170600000002,
+        "timestamp": 1797990988671
       },
       "XRP": {
-        "price": 1021,
-        "change24h": -0.19550342,
-        "timestamp": 1797908358286
+        "price": 1036,
+        "change24h": -1.4272121800000002,
+        "timestamp": 1797990988352
       },
       "SOL": {
-        "price": 78450,
-        "change24h": -0.31766201,
-        "timestamp": 1797908354760
+        "price": 79500,
+        "change24h": -2.4539877299999997,
+        "timestamp": 1797990988355
       },
       "DOGE": {
-        "price": 64.8,
-        "change24h": 0.15455950999999998,
-        "timestamp": 1797908318241
+        "price": 67.3,
+        "change24h": -2.74566474,
+        "timestamp": 1797990968993
       },
       "ADA": {
-        "price": 171,
-        "change24h": 0,
-        "timestamp": 1797908306385
+        "price": 170,
+        "change24h": -2.85714286,
+        "timestamp": 1797990971984
       },
       "AVAX": {
-        "price": 7785,
-        "change24h": 0.06426735,
-        "timestamp": 1797908328463
+        "price": 7720,
+        "change24h": -1.65605096,
+        "timestamp": 1797990815004
       },
       "SUI": {
-        "price": 758,
-        "change24h": -0.26315789,
-        "timestamp": 1797908351858
+        "price": 759,
+        "change24h": -2.4421593799999997,
+        "timestamp": 1797990983333
       },
       "LINK": {
-        "price": 10460,
-        "change24h": 0.19157088,
-        "timestamp": 1797908344162
+        "price": 10400,
+        "change24h": -2.07156309,
+        "timestamp": 1797990973661
       },
       "DOT": {
-        "price": 744,
-        "change24h": -0.53475936,
-        "timestamp": 1797908108741
+        "price": 736,
+        "change24h": -2.64550265,
+        "timestamp": 1797990980685
       }
     }
   }
