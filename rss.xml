@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Tue, 22 Dec 2026 16:39:11 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 02:09:31 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] 강남 재건축의 상징 은마아파트, 상가 현금청산 파동과 재건축 리스크 분석]]></title>
+      <link>https://crytopnl.com/posts/finance-20261222-1308</link>
+      <description><![CDATA[대한민국 재건축의 대명사이자 강남권 정비사업의 핵심으로 꼽히는 대치동 은마아파트가 최근 예상치 못한 걸림돌을 만났습니다. 그동안 정비사업 추진 과정에서 종종 갈등의 원인이 되었던 '상가 조합원' 이슈가 이번에는 대규모 '현금청산' 신청이라는 파격적인 결과로 이어졌기 때문입니다. 재건축 사업은 아파트 조합원과 상가 조합원 간의 이해관계 조정이 사업 성패를 가...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Tue, 22 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261222-1308</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 연말 산타랠리의 진실과 2027년 시장을 읽는 선행지표]]></title>
       <link>https://crytopnl.com/posts/finance-20261222-0838</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[10년차 재테크 에디터]]></author>
       <pubDate>Sun, 29 Nov 2026 22:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261128-1123</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
-      <link>https://crytopnl.com/posts/1788484987748</link>
-      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
