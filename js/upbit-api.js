@@ -998,9 +998,12 @@ const UpbitAPI = {
                     this.saveDynamicPrice(sym, entry.tradePrice);
                 };
 
-                // 단일 요청으로 공식 KRW 전 종목 일괄 수신
-                const joined = upbitMarkets.join(',');
-                const cRes = await fetch('https://api.upbit.com/v1/ticker?markets=' + joined);
+                // 단일 요청으로 현재 상장된 공식 KRW 전 종목 일괄 수신 (상폐 종목 404 에러 원천 차단)
+                let cRes = await fetch('https://api.upbit.com/v1/ticker/all?quote_currencies=KRW');
+                if (!cRes.ok) {
+                    const joined = upbitMarkets.join(',');
+                    cRes = await fetch('https://api.upbit.com/v1/ticker?markets=' + joined);
+                }
                 if (cRes.ok) {
                     const cJson = await cRes.json();
                     if (Array.isArray(cJson)) cJson.forEach(parseItem);

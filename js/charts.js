@@ -208,6 +208,36 @@ const ChartManager = {
     /**
      * 3. 수익이 가장 높은 코인 상위 TOP (Top Profit Coins)
      */
+    aggregateCoinsBySymbol: function (coinSummaries) {
+        const bySym = {};
+        (coinSummaries || []).forEach(c => {
+            const sym = (c.coinSymbol || (c.market ? c.market.replace('KRW-', '') : '')).toUpperCase();
+            if (!sym || sym === 'KRW') return;
+            if (!bySym[sym]) {
+                bySym[sym] = {
+                    coinSymbol: sym,
+                    koreanName: c.koreanName || sym,
+                    realizedProfit: 0,
+                    totalBuyAmount: 0,
+                    holdingCost: 0,
+                    holdingQty: 0,
+                    currentValue: 0
+                };
+            }
+            const agg = bySym[sym];
+            agg.realizedProfit += (parseFloat(c.realizedProfit) || 0);
+            agg.totalBuyAmount += (parseFloat(c.totalBuyAmount) || 0);
+            agg.holdingCost += (parseFloat(c.holdingCost) || 0);
+            agg.holdingQty += (parseFloat(c.holdingQty) || 0);
+            agg.currentValue += (parseFloat(c.currentValue) || 0);
+        });
+        return Object.values(bySym).map(agg => {
+            const closedBasis = Math.max(0, agg.totalBuyAmount - agg.holdingCost);
+            agg.realizedRoi = closedBasis > 0 ? (agg.realizedProfit / closedBasis) * 100 : (agg.realizedProfit > 0 ? 100 : 0);
+            return agg;
+        });
+    },
+
     renderCoinStackingChart: function (coinSummaries) {
         const canvas = document.getElementById('coinStackingChart');
         if (!canvas) return;
@@ -218,8 +248,9 @@ const ChartManager = {
         const colors = this.getThemeColors();
         const ctx = canvas.getContext('2d');
 
-        // 실현손익이 0보다 큰 코인을 수익금 내림차순으로 정렬하여 상위 8개 추출
-        const topProfitCoins = [...coinSummaries]
+        // 동일 종목(업비트+빗썸 통합) 순수익이 0보다 큰 코인을 수익금 내림차순으로 정렬하여 상위 8개 추출
+        const aggregated = this.aggregateCoinsBySymbol(coinSummaries);
+        const topProfitCoins = aggregated
             .filter(c => (c.realizedProfit || 0) > 0)
             .sort((a, b) => (b.realizedProfit || 0) - (a.realizedProfit || 0))
             .slice(0, 8);
@@ -300,7 +331,8 @@ const ChartManager = {
         const colors = this.getThemeColors();
         const ctx = canvas.getContext('2d');
 
-        const topCoins = [...coinSummaries]
+        const aggregated = this.aggregateCoinsBySymbol(coinSummaries);
+        const topCoins = aggregated
             .sort((a, b) => Math.abs(b.realizedProfit) - Math.abs(a.realizedProfit))
             .slice(0, 8);
 
@@ -368,7 +400,10 @@ const ChartManager = {
         this.destroyChart('portfolio');
         if (!coinSummaries || coinSummaries.length === 0) return;
 
-        const holdingCoins = coinSummaries.filter(c => c.holdingQty > 1e-8);
+        const aggregated = this.aggregateCoinsBySymbol(coinSummaries);
+        const holdingCoins = aggregated
+            .filter(c => c.holdingQty > 1e-8)
+            .sort((a, b) => (b.currentValue || b.holdingCost || 0) - (a.currentValue || a.holdingCost || 0));
         if (holdingCoins.length === 0) return;
 
         const colors = this.getThemeColors();

@@ -151,7 +151,7 @@
   <script src="https://s3.tradingview.com/tv.js"></script>
   
   <link rel="stylesheet" href="styles.css?v=20261109_01">
-  <link rel="stylesheet" href="css/analyzer.css?v=20260917_01">
+  <link rel="stylesheet" href="css/analyzer.css?v=20261223_01">
 
   <style>
     /* Global Mobile Overflow Fix */
@@ -181,46 +181,51 @@
         overflow-x: hidden !important;
       }
 
-      /* 2x2 Clean Mobile Summary Stat Cards */
+      /* Full-width Clean Mobile Summary Stat Cards (No text truncation) */
       .stats-grid {
         display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 8px !important;
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
         width: 100% !important;
       }
       .stat-card {
         min-width: 0 !important;
         width: 100% !important;
-        padding: 10px 10px !important;
+        padding: 14px 16px !important;
         border-radius: 14px !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
       .stat-title {
-        font-size: 0.68rem !important;
-        letter-spacing: -0.03em;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        font-size: 0.8rem !important;
+        letter-spacing: -0.01em;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: keep-all !important;
       }
       .stat-badge {
-        font-size: 0.65rem !important;
-        padding: 1px 5px !important;
+        font-size: 0.72rem !important;
+        padding: 2px 7px !important;
+        flex-shrink: 0 !important;
       }
       .stat-value {
-        font-size: clamp(0.95rem, 3.8vw, 1.25rem) !important;
+        font-size: 1.3rem !important;
         font-weight: 800 !important;
-        margin: 3px 0 !important;
-        letter-spacing: -0.03em;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        margin: 4px 0 6px 0 !important;
+        letter-spacing: -0.02em;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: break-all !important;
       }
       .stat-footer {
-        font-size: 0.64rem !important;
-        line-height: 1.35 !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        font-size: 0.75rem !important;
+        line-height: 1.5 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: keep-all !important;
+        overflow-wrap: anywhere !important;
       }
 
       /* Subnav Scrollable Chips */
@@ -10406,15 +10411,15 @@
     }
   </script>
   <!-- Analyzer Core Modules -->
-  <script src="js/upbit-api.js?v=20260921_02"></script>
-  <script src="js/parser.js?v=20261021_01"></script>
-  <script src="js/calculator.js?v=20260927_01"></script>
-  <script src="js/charts.js?v=20260904_06"></script>
+  <script src="js/upbit-api.js?v=20261223_01"></script>
+  <script src="js/parser.js?v=20261223_01"></script>
+  <script src="js/calculator.js?v=20261223_01"></script>
+  <script src="js/charts.js?v=20261223_01"></script>
   <script src="js/exporter.js?v=20260904_06"></script>
   <script src="js/sample-data.js?v=20260904_06"></script>
   <script src="js/tools-calculators.js?v=20261022_19"></script>
   <script src="js/yearend-tax.js?v=20260912_03"></script>
-  <script src="js/analyzer-app.js?v=20261021_01"></script>
+  <script src="js/analyzer-app.js?v=20261223_01"></script>
 
   <script src="js/admin.js?v=20261003_06"></script>
   <script src="js/preview-policy.js?v=20260906_01"></script>

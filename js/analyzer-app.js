@@ -1770,13 +1770,17 @@ const App = {
         const mergedMap = {};
 
         stakingRecords.forEach(rec => {
-            const sym = (rec.symbol || '').toUpperCase();
+            const sym = (rec.coinSymbol || rec.symbol || '').toUpperCase();
             if (!sym) return;
+            const curStaked = (rec.currentStakedQty !== undefined) ? rec.currentStakedQty : (rec.stakedQty || 0);
+            // Skip coins whose staking has already been fully unstaked (e.g. ETH) unless in designated list with active staking
+            if (curStaked <= 1e-6 && !STAKEABLE_SYMBOLS.has(sym)) return;
             mergedMap[sym] = {
                 symbol: sym,
-                stakedQty: rec.currentStakedQty || rec.stakedQty || 0,
-                rewardQty: rec.rewardQty || 0,
+                stakedQty: curStaked,
+                rewardQty: rec.totalRewardQty !== undefined ? rec.totalRewardQty : (rec.rewardQty || 0),
                 holdingQty: 0,
+                holdingCost: 0,
                 currentPrice: 0,
                 koreanName: (typeof UpbitAPI !== 'undefined' ? UpbitAPI.getKoreanName('KRW-' + sym) : sym)
             };
@@ -1786,41 +1790,50 @@ const App = {
             const sym = (c.coinSymbol || (c.market ? c.market.replace('KRW-', '') : '')).toUpperCase();
             if (!sym) return;
             const hQty = parseFloat(c.holdingQty) || 0;
+            const hCost = parseFloat(c.holdingCost) || 0;
             const cPrice = parseFloat(c.currentPrice) || 0;
-            if (mergedMap[sym] || (STAKEABLE_SYMBOLS.has(sym) && hQty > 1e-8)) {
+            if (mergedMap[sym] || (STAKEABLE_SYMBOLS.has(sym) && hQty > 1e-6)) {
                 if (!mergedMap[sym]) {
                     mergedMap[sym] = {
                         symbol: sym,
                         stakedQty: 0,
                         rewardQty: 0,
                         holdingQty: 0,
+                        holdingCost: 0,
                         currentPrice: 0,
                         koreanName: c.koreanName || (typeof UpbitAPI !== 'undefined' ? UpbitAPI.getKoreanName('KRW-' + sym) : sym)
                     };
                 }
                 mergedMap[sym].holdingQty += hQty;
+                mergedMap[sym].holdingCost += hCost;
                 if (cPrice > 0) mergedMap[sym].currentPrice = cPrice;
             }
         });
 
-        const rows = Object.values(mergedMap).filter(r => r.stakedQty > 0 || r.rewardQty > 0 || r.holdingQty > 1e-8);
+        const rows = Object.values(mergedMap).filter(r => r.stakedQty > 1e-6 || (STAKEABLE_SYMBOLS.has(r.symbol) && r.holdingQty > 1e-6));
         if (rows.length === 0) {
             panel.classList.add('hidden');
             return;
         }
 
-        rows.sort((a, b) => (b.holdingQty * b.currentPrice + b.stakedQty * b.currentPrice) - (a.holdingQty * a.currentPrice + a.stakedQty * a.currentPrice));
+        rows.sort((a, b) => ((b.stakedQty || b.holdingQty) * b.currentPrice) - ((a.stakedQty || a.holdingQty) * a.currentPrice));
 
         let totalStakingValue = 0;
+        let totalStakingCost = 0;
         let totalRewardValue = 0;
         const cardsHtml = rows.map(r => {
-            const displayQty = r.stakedQty > 0 ? r.stakedQty : r.holdingQty;
+            const displayQty = r.stakedQty > 1e-6 ? r.stakedQty : r.holdingQty;
             const val = displayQty * r.currentPrice;
+            const costRatio = (r.holdingQty > 1e-6 && displayQty < r.holdingQty) ? (displayQty / r.holdingQty) : 1;
+            const estCost = r.holdingCost * costRatio;
+            const pnl = val - estCost;
+            const roi = estCost > 0 ? (pnl / estCost) * 100 : 0;
             const rewVal = r.rewardQty * r.currentPrice;
             totalStakingValue += val;
+            totalStakingCost += estCost;
             totalRewardValue += rewVal;
 
-            const qtyLabel = r.stakedQty > 0 ? '스테이킹 물량' : '보유 물량 (스테이킹 포함)';
+            const qtyLabel = r.stakedQty > 1e-6 ? '업비트 스테이킹 중' : '보유 물량 (스테이킹 포함)';
             return `
               <div class="p-3.5 rounded-xl bg-navy-950/70 border border-navy-800/90 flex flex-col justify-between gap-2">
                 <div class="flex items-center justify-between gap-2">
@@ -1828,38 +1841,41 @@ const App = {
                     <span class="font-bold text-sm text-white">${r.koreanName || r.symbol}</span>
                     <span class="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded">${r.symbol}</span>
                   </div>
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${r.stakedQty > 0 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700/40 text-slate-300 border border-slate-600/40'}">${qtyLabel}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${r.stakedQty > 1e-6 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700/40 text-slate-300 border border-slate-600/40'}">${qtyLabel}</span>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
-                  <span class="text-base font-extrabold font-mono text-white">${displayQty.toLocaleString('ko-KR', { maximumFractionDigits: 4 })} <span class="text-xs font-normal text-slate-400">${r.symbol}</span></span>
+                  <span class="text-base font-extrabold font-mono text-white">${displayQty.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="text-xs font-normal text-slate-400">${r.symbol}</span></span>
                   <span class="text-xs font-mono font-bold text-cyan-300">${val > 0 ? this.formatCurrency(val) : '-'}</span>
                 </div>
                 <div class="text-[11px] text-slate-400 flex items-center justify-between border-t border-navy-800/70 pt-1.5">
-                  <span>누적 스테이킹 보상</span>
-                  <span class="font-mono font-bold ${r.rewardQty > 0 ? 'text-emerald-400' : 'text-slate-500'}">+${r.rewardQty.toLocaleString('ko-KR', { maximumFractionDigits: 6 })} ${r.symbol}${rewVal > 0 ? ` (${this.formatCurrency(rewVal)})` : ''}</span>
+                  <span>스테이킹 평가손익</span>
+                  <span class="font-mono font-bold ${this.getProfitColorClass(pnl)}">${estCost > 0 && val > 0 ? `${pnl > 0 ? '+' : ''}${this.formatCurrency(pnl)} (${pnl > 0 ? '+' : ''}${roi.toFixed(2)}%)` : '-'}</span>
                 </div>
               </div>
             `;
         }).join('');
+
+        const totalStakingPnl = totalStakingValue - totalStakingCost;
+        const totalStakingRoi = totalStakingCost > 0 ? (totalStakingPnl / totalStakingCost) * 100 : 0;
 
         panel.classList.remove('hidden');
         panel.innerHTML = `
           <div class="chart-card p-4 sm:p-5">
             <div class="chart-header flex-wrap gap-2 mb-3">
               <div class="flex items-center gap-2">
-                <span class="chart-title">🪙 스테이킹 물량 &amp; 보상 현황</span>
+                <span class="chart-title">🪙 업비트 스테이킹 물량 &amp; 평가 현황</span>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-bold">${rows.length}종목</span>
               </div>
               <div class="text-xs text-muted flex items-center gap-3 flex-wrap">
-                <span>합산 평가금액: <strong class="text-white font-mono">${this.formatCurrency(totalStakingValue)}</strong></span>
-                ${totalRewardValue > 0 ? `<span>누적 보상가치: <strong class="text-emerald-400 font-mono">+${this.formatCurrency(totalRewardValue)}</strong></span>` : ''}
+                <span>스테이킹 총 평가: <strong class="text-white font-mono">${this.formatCurrency(totalStakingValue)}</strong></span>
+                ${totalStakingCost > 0 && totalStakingValue > 0 ? `<span>평가손익: <strong class="font-mono ${this.getProfitColorClass(totalStakingPnl)}">${totalStakingPnl > 0 ? '+' : ''}${this.formatCurrency(totalStakingPnl)} (${totalStakingPnl > 0 ? '+' : ''}${totalStakingRoi.toFixed(2)}%)</strong></span>` : ''}
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               ${cardsHtml}
             </div>
             <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
-              💡 거래소 엑셀에 별도 <b>‘스테이킹’</b> 행이 없는 경우(일반 거래내역만 포함 시), 매수 후 스테이킹 중인 물량은 위 카드의 <b>보유 물량(스테이킹 포함)</b>에 합산되어 표시됩니다.
+              💡 업비트 스테이킹 신청 내역(수수료 0원 내부 이동)을 자동 식별하여 보유 잔고와 매수원금에 복원 반영했습니다. (언스테이킹 전 매일 적립 중인 미실현 일일 보상 수량은 거래소 정산 시점에 반영됩니다.)
             </p>
           </div>
         `;

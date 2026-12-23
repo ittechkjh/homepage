@@ -995,29 +995,29 @@ var UpbitParser = {
             return this.cleanAndSortTrades(existingList || []);
         }
 
-        const cleanedExisting = this.cleanAndSortTrades(existingList);
-        const existingCounts = {};
-        for (const item of cleanedExisting) {
-            const baseSig = this.getTradeSignature(item);
-            existingCounts[baseSig] = (existingCounts[baseSig] || 0) + 1;
-        }
-
         const cleanedNew = this.cleanAndSortTrades(newList);
         const newCounts = {};
-        const itemsToAdd = [];
-
         for (const item of cleanedNew) {
             const baseSig = this.getTradeSignature(item);
-            const currentNewOcc = (newCounts[baseSig] = (newCounts[baseSig] || 0) + 1);
-            const existingOcc = existingCounts[baseSig] || 0;
+            newCounts[baseSig] = (newCounts[baseSig] || 0) + 1;
+        }
 
-            // 신규 리스트의 해당 시그니처 체결 회차가 기존에 저장된 회차를 초과하는 건만 추가 (중복 파일 재업로드 시 0건 추가, 분할체결 누락분은 안전하게 추가)
-            if (currentNewOcc > existingOcc) {
-                itemsToAdd.push(item);
+        const cleanedExisting = this.cleanAndSortTrades(existingList);
+        const existingSeen = {};
+        const itemsToKeepFromOld = [];
+
+        for (const item of cleanedExisting) {
+            const baseSig = this.getTradeSignature(item);
+            const curOldOcc = (existingSeen[baseSig] = (existingSeen[baseSig] || 0) + 1);
+            const newOcc = newCounts[baseSig] || 0;
+
+            // 새로 파싱된 데이터(cleanedNew)를 최우선 적용하고, 새 파일에 없는 과거 거래만 기존 목록에서 보존
+            if (curOldOcc > newOcc) {
+                itemsToKeepFromOld.push(item);
             }
         }
 
-        const merged = [...cleanedExisting, ...itemsToAdd];
+        const merged = [...itemsToKeepFromOld, ...cleanedNew];
         return this.cleanAndSortTrades(merged);
     }
 };

@@ -16,10 +16,81 @@ const ProfitCalculator = {
             return this.getEmptyResult(method);
         }
 
+        // 0. 원본 보존 복제 및 MATIC->POL 통합, 업비트 UP Staking(수수료 0원 내부 스테이킹 입출금) & 거래소간 이체 원가 승계 전처리
+        const UPBIT_STAKING_COINS = new Set(['POL', 'SOL', 'ADA', 'ETH', 'ATOM', 'DOT', 'MINA', 'SUI', 'AVAX', 'NEAR', 'TRX']);
+        const baseCloned = items.map(raw => {
+            const it = { ...raw };
+            if (it.coinSymbol === 'MATIC' || it.market === 'KRW-MATIC' || (it.market && String(it.market).toUpperCase().includes('MATIC'))) {
+                it.coinSymbol = 'POL';
+                it.market = 'KRW-POL';
+            }
+            return it;
+        }).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+
+        const activeStaked = {};
+        const hadStaking = {};
+        const processedAll = [];
+
+        baseCloned.forEach(it => {
+            const sym = (it.coinSymbol || '').toUpperCase();
+            const fee = parseFloat(it.fee) || 0;
+            const qty = parseFloat(it.quantity) || 0;
+
+            if (it.exchange === 'UPBIT' && UPBIT_STAKING_COINS.has(sym) && fee === 0 && qty > 0) {
+                if (it.type === '코인출금' || it.type === '출금') {
+                    it.type = '스테이킹';
+                    it.category = 'staking';
+                    activeStaked[sym] = (activeStaked[sym] || 0) + qty;
+                    hadStaking[sym] = true;
+                    processedAll.push(it);
+                    return;
+                } else if ((it.type === '코인입금' || it.type === '입금') && hadStaking[sym]) {
+                    const curStaked = activeStaked[sym] || 0;
+                    if (curStaked > 1e-8) {
+                        const principal = Math.min(curStaked, qty);
+                        const reward = qty - principal;
+                        activeStaked[sym] = Math.max(0, curStaked - principal);
+
+                        it.type = '언스테이킹';
+                        it.category = 'staking';
+                        it.quantity = principal;
+                        it.amount = principal * (parseFloat(it.price) || 0);
+                        processedAll.push(it);
+
+                        if (reward > 1e-8) {
+                            processedAll.push({
+                                ...it,
+                                id: (it.id || '') + '_stk_reward',
+                                type: '스테이킹보상',
+                                category: 'staking',
+                                quantity: reward,
+                                price: 0,
+                                amount: 0,
+                                settlement: 0
+                            });
+                        }
+                        return;
+                    } else {
+                        it.type = '스테이킹보상';
+                        it.category = 'staking';
+                        it.price = 0;
+                        it.amount = 0;
+                        it.settlement = 0;
+                        processedAll.push(it);
+                        return;
+                    }
+                }
+            }
+            processedAll.push(it);
+        });
+
+        // 0-2. 거래소 간 코인 이체(빗썸 <-> 업비트) 실제 매수 원가 자동 승계
+        this.applyCrossExchangeCostBasis(processedAll);
+
         // 거래소 필터링
-        let filteredItems = items;
+        let filteredItems = processedAll;
         if (exchangeFilter !== 'ALL') {
-            filteredItems = items.filter(it => it.exchange === exchangeFilter);
+            filteredItems = processedAll.filter(it => it.exchange === exchangeFilter);
         }
 
         // 카테고리별 분리
@@ -322,6 +393,102 @@ const ProfitCalculator = {
             rawTransfersList: transferItems,
             rawStakingList: stakingItems
         };
+    },
+
+    applyCrossExchangeCostBasis: function (allItems) {
+        const parseTs = (tStr) => {
+            if (!tStr || tStr === '-') return 0;
+            const d = new Date(String(tStr).replace(/\./g, '-').replace(' ', 'T'));
+            return isNaN(d.getTime()) ? 0 : d.getTime();
+        };
+
+        const bySymbol = {};
+        allItems.forEach(it => {
+            const sym = (it.coinSymbol || '').toUpperCase();
+            if (!sym || sym === 'KRW') return;
+            if (!bySymbol[sym]) bySymbol[sym] = [];
+            bySymbol[sym].push(it);
+        });
+
+        for (const sym of Object.keys(bySymbol)) {
+            const list = bySymbol[sym];
+            const exchanges = new Set(list.map(x => x.exchange || 'UPBIT'));
+            if (exchanges.size < 2) continue;
+
+            // Pass 1: Track per-exchange FIFO cost basis to compute exact unitCost of every coin withdrawal
+            const queues = {};
+            const withdrawals = [];
+            const deposits = [];
+
+            list.forEach(it => {
+                const ex = it.exchange || 'UPBIT';
+                if (!queues[ex]) queues[ex] = [];
+                const qty = parseFloat(it.quantity) || 0;
+                if (qty <= 1e-8) return;
+
+                if (it.type === '매수') {
+                    const cost = ((parseFloat(it.amount) || 0) + (parseFloat(it.fee) || 0)) / qty;
+                    queues[ex].push({ rem: qty, cost: cost });
+                } else if (it.type === '매도') {
+                    let rem = qty;
+                    while (rem > 1e-8 && queues[ex].length > 0) {
+                        const m = Math.min(rem, queues[ex][0].rem);
+                        queues[ex][0].rem -= m;
+                        rem -= m;
+                        if (queues[ex][0].rem <= 1e-8) queues[ex].shift();
+                    }
+                } else if (it.type === '코인출금' || it.type === '출금') {
+                    let rem = qty;
+                    let totalCost = 0;
+                    let matchedQty = 0;
+                    while (rem > 1e-8 && queues[ex].length > 0) {
+                        const m = Math.min(rem, queues[ex][0].rem);
+                        totalCost += m * queues[ex][0].cost;
+                        matchedQty += m;
+                        queues[ex][0].rem -= m;
+                        rem -= m;
+                        if (queues[ex][0].rem <= 1e-8) queues[ex].shift();
+                    }
+                    if (matchedQty > 1e-8 && totalCost > 0) {
+                        withdrawals.push({
+                            exchange: ex,
+                            ts: parseTs(it.time),
+                            qty: qty,
+                            unitCost: totalCost / matchedQty,
+                            used: false
+                        });
+                    }
+                } else if (it.type === '코인입금' || it.type === '입금') {
+                    deposits.push({ item: it, exchange: ex, ts: parseTs(it.time), qty: qty });
+                    const p = parseFloat(it.price) || 0;
+                    if (p > 1) queues[ex].push({ rem: qty, cost: p });
+                }
+            });
+
+            // Pass 2: Match cross-exchange deposits with withdrawals within +-24 hours & +-3% quantity
+            deposits.forEach(dep => {
+                let bestWit = null;
+                let bestTimeDiff = Infinity;
+                withdrawals.forEach(wit => {
+                    if (wit.used || wit.exchange === dep.exchange) return;
+                    const tDiff = Math.abs(dep.ts - wit.ts);
+                    if (dep.ts > 0 && wit.ts > 0 && tDiff <= 24 * 3600 * 1000) {
+                        if (dep.qty >= wit.qty * 0.95 && dep.qty <= wit.qty * 1.02) {
+                            if (tDiff < bestTimeDiff) {
+                                bestTimeDiff = tDiff;
+                                bestWit = wit;
+                            }
+                        }
+                    }
+                });
+                if (bestWit) {
+                    bestWit.used = true;
+                    dep.item.price = bestWit.unitCost;
+                    dep.item.amount = dep.qty * bestWit.unitCost;
+                    dep.item.isCrossExchangeTransfer = true;
+                }
+            });
+        }
     },
 
     calculateTransfers: function (transferItems) {
