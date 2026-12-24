@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 24 Dec 2026 05:50:34 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 16:23:24 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 비트코인 연말 유동성 공백기 48K·45.5K 변곡점과 퀀트 대응 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261224-1430</link>
+      <description><![CDATA[크립토 퀀트 분석팀입니다. 12월 크리스마스 연휴를 앞두고 암호화폐 시장은 전통적인 연말 '북 클로징(Book Closing)' 국면에 진입했습니다. 연말에는 글로벌 기관 투자자들과 대형 트레이더들이 포지션을 정리하고 휴가에 돌입하기 때문에 시장 전체의 유동성이 급감하는 특징을 보입니다. 유동성이 마른 시장에서는 파생상품 시장을 중심으로 한 세력의 가격 흔...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Thu, 24 Dec 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261224-1430</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 강남 직결 앞둔 GTX-A 노선별 명암, 지금 사야 할 곳과 피해야 할 곳]]></title>
       <link>https://crytopnl.com/posts/finance-20261223-1319</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[admin]]></author>
       <pubDate>Fri, 04 Sep 2026 01:05:04 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/1788483904960</guid>
-    </item>
-    <item>
-      <title><![CDATA[2강 1단원 가상자산 투자의 첫걸음, 비트코인과 알트코인의 연결고리]]></title>
-      <link>https://crytopnl.com/posts/1788349801462</link>
-      <description><![CDATA[1. 초보 투자자의 흔한 착각과 현실 착각: 비트코인은 비싸 보여서 저렴한 알트코인을 매수해 수십 배의 수익(대박)을 노림. 현실: 알트코인은 높은 변동성으로 급등할 수도 있지만, 순식간에 원금을 잃을 위험이 매우 큼. 2. 비트코인과 알트코인의 핵심 관계 기축통화이자 맏형: 비트코인은 가상자산 시장 전체의 흐름을 좌우하는 나침반 역할을 함. 유기적 상관관...]]></description>
-      <category><![CDATA[📈 트레이딩자료]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Wed, 02 Sep 2026 11:50:01 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788349801462</guid>
     </item>
   </channel>
 </rss>
