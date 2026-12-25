@@ -5,7 +5,7 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Fri, 25 Dec 2026 02:26:14 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 13:46:18 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
     <item>
       <title><![CDATA[🔭 [코인 전망] 연준의 유동성 백기와 비트코인 하락장 변곡점 퀀트 리포트]]></title>
@@ -449,13 +449,13 @@
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261202-1437</guid>
     </item>
     <item>
-      <title><![CDATA[🔭 [코인 전망] 스테이블코인 $230억 유출의 진실과 디파이 수급 변곡점 분석]]></title>
-      <link>https://crytopnl.com/posts/forecast-20261201-1536</link>
-      <description><![CDATA[현재 암호화폐 시장은 거시경제적 고금리 기조와 가상자산 시장 내 유동성 위축이 맞물리며 치열한 수급 공방전을 벌이고 있습니다. 최근 한 달간 스테이블코인 전체 시가총액이 약 170억 달러(한화 약 23조 원) 이상 급격히 감소함에 따라 시장 참여자들의 불안감이 극에 달하고 있습니다. 그러나 이러한 스테이블코인 유출 현상을 단순한 자금 탈출로만 해석해서는 안...]]></description>
-      <category><![CDATA[🔭 코인 전망]]></category>
-      <author><![CDATA[크립토 퀀트 전망팀]]></author>
-      <pubDate>Wed, 02 Dec 2026 09:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261201-1536</guid>
+      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
+      <link>https://crytopnl.com/posts/1788484987748</link>
+      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
+      <category><![CDATA[💬 자유 토론]]></category>
+      <author><![CDATA[admin]]></author>
+      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
