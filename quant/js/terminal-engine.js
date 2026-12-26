@@ -1,6 +1,6 @@
 /**
- * TradingView Pro Clone - Extended Indicator & Strategy Backtester Engine
- * Adds Heikin Ashi, SuperTrend, VWAP, Stochastic RSI, and real historical Strategy Backtesting.
+ * CrytoPnL Multi-Chart Workstation - Technical Indicator & Strategy Backtester Engine
+ * Provides Heikin Ashi, SuperTrend, VWAP, Stochastic RSI, and historical Strategy Backtesting.
  */
 
 window.TVProEngine = (function () {

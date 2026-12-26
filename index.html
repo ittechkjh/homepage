@@ -1951,34 +1951,46 @@
     </section>
 
     <!-- ==============================================
-         TAB: BTC QUANT PRO & TRADINGVIEW PRO TERMINAL
+         TAB: BTC QUANT ANALYSIS & MULTI-CHART WORKSTATION
          ============================================== -->
-    <section id="tab-quant-pro" class="tab-content hidden space-y-3">
-      <div class="bg-navy-900/95 border border-navy-800 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+    <section id="tab-quant-pro" class="tab-content hidden space-y-4">
+      <div class="bg-navy-900 border border-navy-800 rounded-2xl p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20 shrink-0">
+            <i data-lucide="crosshair" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm sm:text-base font-black text-white">BTC 퀀트 타점 & 멀티차트 분석</h2>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">LIVE</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">기술적 기법 · Mempool 해시리본 · 주봉 프랙탈 타점 및 4분할 전략 백테스터</p>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" id="btn-quant-mode-dashboard" onclick="switchQuantProMode('dashboard')"
-            class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-sm">
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm">
             <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
-            <span>BTC 타점·온체인·프랙탈 대시보드</span>
+            <span>BTC 타점·온체인·프랙탈</span>
           </button>
           <button type="button" id="btn-quant-mode-terminal" onclick="switchQuantProMode('terminal')"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40">
+            class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40">
             <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-            <span>트레이딩뷰 PRO 멀티차트 터미널</span>
+            <span>멀티차트 · 백테스터</span>
           </button>
-        </div>
-        <div class="flex items-center gap-2">
-          <a id="quant-pro-open-ext" href="/quant/" target="_blank" rel="noopener"
-            class="px-3 py-1.5 rounded-xl bg-navy-950 hover:bg-navy-800 border border-cyan-500/40 text-cyan-300 text-xs font-bold flex items-center gap-1.5 transition">
-            <span>새 창 전체화면</span>
+          <a id="quant-pro-open-ext" href="/quant/" target="_blank" rel="noopener" title="단독 전체화면 탭으로 열기"
+            class="px-2.5 py-2 rounded-xl bg-navy-950/80 hover:bg-navy-800 border border-navy-800 text-slate-300 hover:text-cyan-300 text-xs font-bold flex items-center gap-1 transition">
+            <span class="hidden sm:inline">전체화면</span>
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
           </a>
         </div>
       </div>
 
-      <div class="rounded-2xl overflow-hidden border border-navy-800 bg-[#0b0f19] shadow-xl">
-        <iframe id="quant-pro-frame" data-src="/quant/" title="BTC QUANT PRO & TradingView Pro Terminal"
-          class="w-full block border-0 bg-[#0b0f19]" style="height: calc(100vh - 155px); min-height: 760px;"
+      <div id="quant-pro-frame-wrap" class="w-full">
+        <iframe id="quant-pro-frame" data-src="/quant/" title="CrytoPnL BTC 퀀트 타점 & 멀티차트 분석"
+          scrolling="no"
+          class="w-full block border-0 bg-transparent overflow-hidden" style="min-height: 1180px;"
           loading="lazy"></iframe>
       </div>
     </section>
@@ -10273,10 +10285,10 @@
                 </div>
                 <div>
                   <div class="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span>BTC 퀀트 타점 PRO & 터미널</span>
-                    <span class="px-1.5 py-0.2 text-[9px] font-black bg-amber-400 text-navy-950 rounded">PRO</span>
+                    <span>BTC 퀀트 타점 & 멀티차트</span>
+                    <span class="px-1.5 py-0.2 text-[9px] font-black bg-cyan-400 text-navy-950 rounded">PRO</span>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">매수·매도 타점·해시리본·프랙탈 & 멀티차트 백테스터</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">매수·매도 타점·해시리본·프랙탈 & 4분할 백테스터</div>
                 </div>
               </div>
               <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
@@ -10479,7 +10491,7 @@
   <script src="js/admin.js?v=20261003_06"></script>
   <script src="js/preview-policy.js?v=20260906_01"></script>
   <script src="js/pattern-scanner.js?v=20260923_04"></script>
-  <script src="js/preview-app-v2.js?v=20261226_01"></script>
+  <script src="js/preview-app-v2.js?v=20261226_02"></script>
   <script src="js/chart-forecast-engine.js?v=20261107_01"></script>
 
     <!-- PnL Verification Modal -->

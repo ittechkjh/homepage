@@ -1,5 +1,5 @@
 ﻿// CrytoPnL Service Worker (PWA)
-const CACHE_NAME = 'crytopnl-cache-20261226_01';
+const CACHE_NAME = 'crytopnl-cache-20261226_02';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

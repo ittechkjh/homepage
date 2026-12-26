@@ -1,18 +1,18 @@
 /**
- * TradingView Pro Terminal Controller
- * Multi-chart (1/2/4), Crypto (Live Binance API + Pro Quant Engine) & Stocks (TradingView Official Widget),
- * Unlimited Indicators, Bar Replay, Drawing Tools, Strategy Backtester, Unlimited Alerts, PNG Snapshot.
+ * CrytoPnL Multi-Chart & Strategy Workstation Controller
+ * Multi-chart (1/2/4), Live Binance (USDT) & Upbit (KRW) Open-Source Canvas Engine,
+ * Multi-Indicators, Bar Replay, Drawing Tools, Strategy Backtester, Price Alerts, PNG Snapshot.
  */
 
 (function () {
-  const LS_WATCHLIST = 'tvpro_watchlist_v1';
-  const LS_ALERTS = 'tvpro_alerts_v1';
-  const LS_WORKSPACE = 'tvpro_workspace_v1';
+  const LS_WATCHLIST = 'crytopnl_mc_watchlist_v2';
+  const LS_ALERTS = 'crytopnl_mc_alerts_v2';
+  const LS_WORKSPACE = 'crytopnl_mc_workspace_v2';
   const LS_DRAWINGS = 'tvpro_drawings_v1';
   const LS_GH_TOKEN = 'tvpro_gh_token_v1';
   const LS_GH_AUTOSYNC = 'tvpro_gh_autosync_v1';
-  const LS_UPDATED_AT = 'tvpro_updated_at_v1';
-  const THEME_KEY = 'btcquant_theme';
+  const LS_UPDATED_AT = 'crytopnl_mc_updated_at_v2';
+  const THEME_KEY = 'crytopnl_theme';
 
   const GH_REPO = 'ittechkjh/staff-one';
   const GH_FILE_PATH = 'data/workspace.json';
@@ -42,48 +42,64 @@
       return {
         bg: '#ffffff',
         text: '#334155',
-        grid: 'rgba(224, 227, 235, 0.9)',
-        border: '#e0e3eb'
+        grid: 'rgba(226, 232, 240, 0.9)',
+        border: '#e2e8f0'
       };
     }
     return {
-      bg: '#131722',
-      text: '#9598a1',
-      grid: 'rgba(42, 46, 57, 0.55)',
-      border: '#2a2e39'
+      bg: '#0b0f19',
+      text: '#94a3b8',
+      grid: 'rgba(19, 29, 56, 0.65)',
+      border: '#131d38'
     };
   }
 
+  function normalizeSymbolItem(item) {
+    if (!item || !item.symbol) {
+      return { symbol: 'BTCUSDT', name: '비트코인 (Binance USDT)', type: 'binance' };
+    }
+    const sym = String(item.symbol).toUpperCase();
+    if (sym.startsWith('KRW-') || item.type === 'upbit') {
+      const mkt = sym.startsWith('KRW-') ? sym : `KRW-${sym.replace(/USDT$/, '')}`;
+      return { symbol: mkt, name: item.name || `${mkt} (업비트)`, type: 'upbit' };
+    }
+    // Migrate any legacy stock symbol to crypto so no proprietary widget is ever needed
+    if (item.type === 'stock' || sym.includes(':')) {
+      if (sym.includes('GOLD')) return { symbol: 'PAXGUSDT', name: '금 토큰 PAX Gold (USDT)', type: 'binance' };
+      return { symbol: 'KRW-BTC', name: '비트코인 (업비트 KRW)', type: 'upbit' };
+    }
+    return { symbol: sym, name: item.name || `${sym} (Binance)`, type: 'binance' };
+  }
+
   const DEFAULT_WATCHLIST = [
-    { symbol: 'BTCUSDT', name: 'Bitcoin / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:BTCUSDT' },
-    { symbol: 'ETHUSDT', name: 'Ethereum / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:ETHUSDT' },
-    { symbol: 'SOLUSDT', name: 'Solana / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:SOLUSDT' },
-    { symbol: 'XRPUSDT', name: 'XRP / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:XRPUSDT' },
-    { symbol: 'DOGEUSDT', name: 'Dogecoin / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:DOGEUSDT' },
-    { symbol: 'SUIUSDT', name: 'Sui / TetherUS', type: 'crypto', tvSymbol: 'BINANCE:SUIUSDT' },
-    { symbol: 'NASDAQ:NVDA', name: 'NVIDIA Corp.', type: 'stock', tvSymbol: 'NASDAQ:NVDA' },
-    { symbol: 'NASDAQ:AAPL', name: 'Apple Inc.', type: 'stock', tvSymbol: 'NASDAQ:AAPL' },
-    { symbol: 'NASDAQ:TSLA', name: 'Tesla Inc.', type: 'stock', tvSymbol: 'NASDAQ:TSLA' },
-    { symbol: 'NASDAQ:QQQ', name: 'Invesco QQQ (나스닥100)', type: 'stock', tvSymbol: 'NASDAQ:QQQ' },
-    { symbol: 'KRX:005930', name: '삼성전자', type: 'stock', tvSymbol: 'KRX:005930' },
-    { symbol: 'KRX:000660', name: 'SK하이닉스', type: 'stock', tvSymbol: 'KRX:000660' },
-    { symbol: 'KRX:035420', name: 'NAVER', type: 'stock', tvSymbol: 'KRX:035420' },
-    { symbol: 'TVC:GOLD', name: '금 현물 (Gold)', type: 'stock', tvSymbol: 'TVC:GOLD' }
+    { symbol: 'BTCUSDT', name: '비트코인 (Binance USDT)', type: 'binance' },
+    { symbol: 'ETHUSDT', name: '이더리움 (Binance USDT)', type: 'binance' },
+    { symbol: 'SOLUSDT', name: '솔라나 (Binance USDT)', type: 'binance' },
+    { symbol: 'XRPUSDT', name: '리플 (Binance USDT)', type: 'binance' },
+    { symbol: 'DOGEUSDT', name: '도지코인 (Binance USDT)', type: 'binance' },
+    { symbol: 'SUIUSDT', name: '수이 (Binance USDT)', type: 'binance' },
+    { symbol: 'KRW-BTC', name: '비트코인 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'KRW-ETH', name: '이더리움 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'KRW-XRP', name: '리플 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'KRW-SOL', name: '솔라나 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'KRW-ADA', name: '에이다 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'KRW-POL', name: '폴리곤 (업비트 KRW)', type: 'upbit' },
+    { symbol: 'PAXGUSDT', name: '금 토큰 PAX Gold (USDT)', type: 'binance' }
   ];
 
   const QUICK_SYMBOLS = [
-    { symbol: 'BTCUSDT', name: '비트코인', type: 'crypto', tvSymbol: 'BINANCE:BTCUSDT' },
-    { symbol: 'ETHUSDT', name: '이더리움', type: 'crypto', tvSymbol: 'BINANCE:ETHUSDT' },
-    { symbol: 'SOLUSDT', name: '솔라나', type: 'crypto', tvSymbol: 'BINANCE:SOLUSDT' },
-    { symbol: 'BNBUSDT', name: '바이낸스코인', type: 'crypto', tvSymbol: 'BINANCE:BNBUSDT' },
-    { symbol: 'PEPEUSDT', name: '페페코인', type: 'crypto', tvSymbol: 'BINANCE:PEPEUSDT' },
-    { symbol: 'LINKUSDT', name: '체인링크', type: 'crypto', tvSymbol: 'BINANCE:LINKUSDT' },
-    { symbol: 'NASDAQ:NVDA', name: '엔비디아', type: 'stock', tvSymbol: 'NASDAQ:NVDA' },
-    { symbol: 'NASDAQ:MSFT', name: '마이크로소프트', type: 'stock', tvSymbol: 'NASDAQ:MSFT' },
-    { symbol: 'NASDAQ:AMZN', name: '아마존', type: 'stock', tvSymbol: 'NASDAQ:AMZN' },
-    { symbol: 'NASDAQ:PLTR', name: '팔란티어', type: 'stock', tvSymbol: 'NASDAQ:PLTR' },
-    { symbol: 'KRX:005930', name: '삼성전자', type: 'stock', tvSymbol: 'KRX:005930' },
-    { symbol: 'KRX:005380', name: '현대차', type: 'stock', tvSymbol: 'KRX:005380' }
+    { symbol: 'BTCUSDT', name: '비트코인 (USDT)', type: 'binance' },
+    { symbol: 'ETHUSDT', name: '이더리움 (USDT)', type: 'binance' },
+    { symbol: 'SOLUSDT', name: '솔라나 (USDT)', type: 'binance' },
+    { symbol: 'XRPUSDT', name: '리플 (USDT)', type: 'binance' },
+    { symbol: 'BNBUSDT', name: '바이낸스코인 (USDT)', type: 'binance' },
+    { symbol: 'LINKUSDT', name: '체인링크 (USDT)', type: 'binance' },
+    { symbol: 'KRW-BTC', name: '비트코인 (업비트)', type: 'upbit' },
+    { symbol: 'KRW-ETH', name: '이더리움 (업비트)', type: 'upbit' },
+    { symbol: 'KRW-XRP', name: '리플 (업비트)', type: 'upbit' },
+    { symbol: 'KRW-SOL', name: '솔라나 (업비트)', type: 'upbit' },
+    { symbol: 'KRW-ADA', name: '에이다 (업비트)', type: 'upbit' },
+    { symbol: 'KRW-POL', name: '폴리곤 (업비트)', type: 'upbit' }
   ];
 
   const INDICATOR_DEFS = [
@@ -92,22 +108,22 @@
     { id: 'ema50', name: 'EMA 50 (중기 추세)', group: '오버레이', color: '#06b6d4' },
     { id: 'ema200', name: 'EMA 200 (장기 추세)', group: '오버레이', color: '#a855f7' },
     { id: 'bb', name: '볼린저밴드 (20, 2)', group: '오버레이', color: '#60a5fa' },
-    { id: 'supertrend', name: 'SuperTrend (10, 3) BUY/SELL', group: '오버레이 (PRO)', color: '#10b981' },
-    { id: 'vwap', name: 'VWAP (거래량 가중 평균가)', group: '오버레이 (PRO)', color: '#f472b6' },
+    { id: 'supertrend', name: 'SuperTrend (10, 3) 추세 시그널', group: '오버레이', color: '#10b981' },
+    { id: 'vwap', name: 'VWAP (거래량 가중 평균가)', group: '오버레이', color: '#f472b6' },
     { id: 'ichimoku', name: '일목균형표 (Ichimoku)', group: '오버레이', color: '#fb7185' },
     { id: 'rsi', name: 'RSI (14) 과매수·과매도', group: '하단 보조지표', color: '#a855f7' },
     { id: 'macd', name: 'MACD (12, 26, 9)', group: '하단 보조지표', color: '#06b6d4' },
-    { id: 'stochrsi', name: 'Stochastic RSI (14, 14)', group: '하단 보조지표 (PRO)', color: '#f59e0b' }
+    { id: 'stochrsi', name: 'Stochastic RSI (14, 14)', group: '하단 보조지표', color: '#f59e0b' }
   ];
 
-  function createPaneConfig(symbol, name, type, tvSymbol, interval = '1d') {
+  function createPaneConfig(symbol, name, type, _legacyTvSym, interval = '1d') {
+    const norm = normalizeSymbolItem({ symbol, name, type });
     return {
-      symbol,
-      name,
-      type,
-      tvSymbol,
+      symbol: norm.symbol,
+      name: norm.name,
+      type: norm.type,
       interval,
-      engine: type === 'crypto' ? 'pro' : 'tradingview',
+      engine: 'pro',
       chartStyle: 'candle',
       logScale: false,
       indicators: {
@@ -139,7 +155,6 @@
     activeTool: 'cursor',
     magnet: false,
     pendingPoint: null,
-    tvScriptLoaded: false,
     wlFilter: 'all',
     rightTab: 'watchlist',
     drawerOpen: false,
@@ -151,14 +166,14 @@
       timer: null
     },
     tickerMap: {},
-    watchlist: loadJson(LS_WATCHLIST, DEFAULT_WATCHLIST),
+    watchlist: loadJson(LS_WATCHLIST, DEFAULT_WATCHLIST).map(normalizeSymbolItem),
     alerts: loadJson(LS_ALERTS, []),
     drawingsBySymbol: loadJson(LS_DRAWINGS, {}),
     panes: [
-      createPaneConfig('BTCUSDT', 'Bitcoin / TetherUS', 'crypto', 'BINANCE:BTCUSDT', '1d'),
-      createPaneConfig('BTCUSDT', 'Bitcoin / TetherUS', 'crypto', 'BINANCE:BTCUSDT', '4h'),
-      createPaneConfig('ETHUSDT', 'Ethereum / TetherUS', 'crypto', 'BINANCE:ETHUSDT', '1d'),
-      createPaneConfig('NASDAQ:NVDA', 'NVIDIA Corp.', 'stock', 'NASDAQ:NVDA', '1d')
+      createPaneConfig('BTCUSDT', '비트코인 (Binance USDT)', 'binance', null, '1d'),
+      createPaneConfig('KRW-BTC', '비트코인 (업비트 KRW)', 'upbit', null, '4h'),
+      createPaneConfig('ETHUSDT', '이더리움 (Binance USDT)', 'binance', null, '1d'),
+      createPaneConfig('KRW-XRP', '리플 (업비트 KRW)', 'upbit', null, '1d')
     ]
   };
 
@@ -247,7 +262,16 @@
   function applyCloudBundle(bundle) {
     if (!bundle || typeof bundle !== 'object') return false;
     if (Array.isArray(bundle.watchlist) && bundle.watchlist.length > 0) {
-      state.watchlist = bundle.watchlist;
+      const seen = new Set();
+      state.watchlist = bundle.watchlist
+        .filter((it) => it && it.type !== 'stock' && !String(it.symbol || '').includes(':'))
+        .map(normalizeSymbolItem)
+        .filter((it) => {
+          if (seen.has(it.symbol)) return false;
+          seen.add(it.symbol);
+          return true;
+        });
+      if (state.watchlist.length === 0) state.watchlist = [...DEFAULT_WATCHLIST];
       saveJson(LS_WATCHLIST, state.watchlist);
     }
     if (Array.isArray(bundle.alerts)) {
@@ -361,7 +385,7 @@
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          message: `chore: sync TradingView Pro workspace (${nowIso.slice(0, 16)})`,
+          message: `chore: sync CrytoPnL multi-chart workspace (${nowIso.slice(0, 16)})`,
           content: utf8ToBase64(JSON.stringify(bundle, null, 2)),
           sha
         })
@@ -433,12 +457,22 @@
     window.__tvToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function fmtPrice(p) {
+  function fmtPrice(p, symbol = '') {
     if (p === undefined || p === null || isNaN(p)) return '--';
+    const isKrw = String(symbol).startsWith('KRW-');
+    if (isKrw) {
+      if (Math.abs(p) >= 100) return Math.round(p).toLocaleString('ko-KR') + '원';
+      return Number(p).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원';
+    }
     const abs = Math.abs(p);
     if (abs >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     if (abs >= 1) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
     return p.toFixed(6);
+  }
+
+  function fmtSymPrice(symbol, p) {
+    if (p === undefined || p === null || isNaN(p)) return '--';
+    return String(symbol).startsWith('KRW-') ? fmtPrice(p, symbol) : `$${fmtPrice(p, symbol)}`;
   }
 
   function getActivePane() {
@@ -451,7 +485,42 @@
     return 2;
   }
 
-  async function fetchBinanceKlines(symbol, interval, limit = 300) {
+  async function fetchMarketKlines(symbol, interval, limit = 300) {
+    if (String(symbol).startsWith('KRW-')) {
+      const epMap = {
+        '1m': 'minutes/1',
+        '5m': 'minutes/5',
+        '15m': 'minutes/15',
+        '1h': 'minutes/60',
+        '4h': 'minutes/240',
+        '1d': 'days',
+        '1w': 'weeks'
+      };
+      const ep = epMap[interval] || 'days';
+      const cnt = Math.min(200, limit);
+      const resp = await fetch(`https://api.upbit.com/v1/candles/${ep}?market=${encodeURIComponent(symbol)}&count=${cnt}`);
+      if (!resp.ok) throw new Error(`Upbit HTTP ${resp.status}`);
+      const raw = await resp.json();
+      const seen = new Set();
+      return raw
+        .slice()
+        .reverse()
+        .map((k) => ({
+          time: Math.floor(new Date(k.candle_date_time_utc + 'Z').getTime() / 1000),
+          open: Number(k.opening_price),
+          high: Number(k.high_price),
+          low: Number(k.low_price),
+          close: Number(k.trade_price),
+          volume: Number(k.candle_acc_trade_volume)
+        }))
+        .filter((b) => {
+          if (!b.time || seen.has(b.time)) return false;
+          seen.add(b.time);
+          return true;
+        })
+        .sort((a, b) => a.time - b.time);
+    }
+
     const resp = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`);
     if (!resp.ok) throw new Error(`Binance HTTP ${resp.status}`);
     const raw = await resp.json();
@@ -466,38 +535,53 @@
   }
 
   async function refreshWatchlistTickers() {
-    const cryptoSyms = [...new Set(state.watchlist.filter((w) => w.type === 'crypto').map((w) => w.symbol))];
-    if (cryptoSyms.length === 0) return;
+    const binanceSyms = [...new Set(state.watchlist.filter((w) => !String(w.symbol).startsWith('KRW-')).map((w) => w.symbol))];
+    const upbitSyms = [...new Set(state.watchlist.filter((w) => String(w.symbol).startsWith('KRW-')).map((w) => w.symbol))];
+
     try {
-      // Chunk by 40 symbols so even 200+ custom coins update cleanly without hitting URL length limits
-      const chunkSize = 40;
-      for (let i = 0; i < cryptoSyms.length; i += chunkSize) {
-        const chunk = cryptoSyms.slice(i, i + chunkSize);
-        const qs = encodeURIComponent(JSON.stringify(chunk));
-        const resp = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${qs}`);
-        if (resp.ok) {
-          const arr = await resp.json();
-          arr.forEach((t) => {
-            state.tickerMap[t.symbol] = {
-              price: parseFloat(t.lastPrice),
-              pct: parseFloat(t.priceChangePercent)
-            };
-          });
-        } else {
-          // If one invalid custom symbol broke the batch, fall back to individual fetches for this chunk
-          await Promise.allSettled(
-            chunk.map(async (sym) => {
-              const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(sym)}`);
-              if (!r.ok) return;
-              const t = await r.json();
+      if (binanceSyms.length > 0) {
+        const chunkSize = 40;
+        for (let i = 0; i < binanceSyms.length; i += chunkSize) {
+          const chunk = binanceSyms.slice(i, i + chunkSize);
+          const qs = encodeURIComponent(JSON.stringify(chunk));
+          const resp = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${qs}`);
+          if (resp.ok) {
+            const arr = await resp.json();
+            arr.forEach((t) => {
               state.tickerMap[t.symbol] = {
                 price: parseFloat(t.lastPrice),
                 pct: parseFloat(t.priceChangePercent)
               };
-            })
-          );
+            });
+          } else {
+            await Promise.allSettled(
+              chunk.map(async (sym) => {
+                const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(sym)}`);
+                if (!r.ok) return;
+                const t = await r.json();
+                state.tickerMap[t.symbol] = {
+                  price: parseFloat(t.lastPrice),
+                  pct: parseFloat(t.priceChangePercent)
+                };
+              })
+            );
+          }
         }
       }
+
+      if (upbitSyms.length > 0) {
+        const uResp = await fetch(`https://api.upbit.com/v1/ticker?markets=${encodeURIComponent(upbitSyms.join(','))}`);
+        if (uResp.ok) {
+          const uArr = await uResp.json();
+          uArr.forEach((t) => {
+            state.tickerMap[t.market] = {
+              price: Number(t.trade_price),
+              pct: Number(t.signed_change_rate) * 100
+            };
+          });
+        }
+      }
+
       renderWatchlist();
       checkPriceAlerts();
     } catch {}
@@ -524,13 +608,14 @@
 
   function syncTopToolbarToActivePane() {
     const p = getActivePane();
+    const isUpbit = String(p.symbol).startsWith('KRW-');
     document.getElementById('top-active-symbol').textContent = p.symbol;
     const typeEl = document.getElementById('top-active-type');
     if (typeEl) {
-      typeEl.textContent = p.type === 'crypto' ? 'COIN' : 'STOCK';
-      typeEl.className = p.type === 'crypto'
-        ? 'text-[10px] px-1.5 py-0.5 rounded bg-[#2962ff]/25 text-[#5b9cf6] font-bold'
-        : 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold';
+      typeEl.textContent = isUpbit ? 'UPBIT' : 'BINANCE';
+      typeEl.className = isUpbit
+        ? 'text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold'
+        : 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold';
     }
 
     document.querySelectorAll('#top-tf-bar [data-tf]').forEach((b) => {
@@ -543,9 +628,6 @@
     const activeIndCount = Object.values(p.indicators).filter(Boolean).length;
     document.getElementById('top-ind-count').textContent = activeIndCount;
 
-    const engEl = document.getElementById('engine-label');
-    if (engEl) engEl.textContent = p.engine === 'pro' ? 'Pro 엔진' : 'TV 위젯';
-
     document.getElementById('btn-log')?.classList.toggle('active', p.logScale);
     renderWatchlistDetail();
   }
@@ -553,15 +635,16 @@
   function renderWatchlistDetail() {
     const p = getActivePane();
     const tk = state.tickerMap[p.symbol];
+    const isUpbit = String(p.symbol).startsWith('KRW-');
     document.getElementById('wld-sym').textContent = p.symbol;
-    document.getElementById('wld-name').textContent = `${p.name} · ${p.type === 'crypto' ? 'Binance Spot' : 'Global Exchange'}`;
-    document.getElementById('wld-price').textContent = tk ? `$${fmtPrice(tk.price)}` : p.type === 'stock' ? 'TradingView 실시간' : '--';
+    document.getElementById('wld-name').textContent = `${p.name} · ${isUpbit ? '업비트 원화마켓' : 'Binance Spot'}`;
+    document.getElementById('wld-price').textContent = tk ? fmtSymPrice(p.symbol, tk.price) : '--';
     const chgEl = document.getElementById('wld-chg');
     if (tk) {
       chgEl.textContent = `${tk.pct >= 0 ? '+' : ''}${tk.pct.toFixed(2)}%`;
       chgEl.className = `text-xs font-extrabold ${tk.pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
     } else {
-      chgEl.textContent = p.type === 'stock' ? '주식 차트' : '--';
+      chgEl.textContent = '--';
       chgEl.className = 'text-xs font-bold text-slate-400';
     }
   }
@@ -570,27 +653,32 @@
     const container = document.getElementById('watchlist-rows');
     if (!container) return;
     const activePane = getActivePane();
-    const list = state.watchlist.filter((w) => state.wlFilter === 'all' || w.type === state.wlFilter);
+    const list = state.watchlist.filter((w) => {
+      if (state.wlFilter === 'all') return true;
+      const isUpbit = String(w.symbol).startsWith('KRW-');
+      return state.wlFilter === 'upbit' ? isUpbit : !isUpbit;
+    });
 
     container.innerHTML = list
       .map((w) => {
         const tk = state.tickerMap[w.symbol];
         const isAct = activePane.symbol === w.symbol;
         const pct = tk ? tk.pct : null;
+        const isUpbit = String(w.symbol).startsWith('KRW-');
         return `
         <div class="tv-wl-row group ${isAct ? 'active' : ''}" data-wlsym="${w.symbol}">
           <div class="min-w-0 pr-2">
             <div class="flex items-center gap-1.5">
-              <span class="font-mono-num text-xs font-extrabold text-white truncate">${w.symbol.replace('NASDAQ:', '').replace('KRX:', '').replace('TVC:', '')}</span>
-              <span class="text-[9px] px-1 rounded ${w.type === 'crypto' ? 'bg-blue-500/15 text-blue-400' : 'bg-emerald-500/15 text-emerald-400'} font-bold">${w.type === 'crypto' ? '코인' : '주식'}</span>
+              <span class="font-mono-num text-xs font-extrabold text-white truncate">${w.symbol}</span>
+              <span class="text-[9px] px-1 rounded ${isUpbit ? 'bg-cyan-500/15 text-cyan-400' : 'bg-amber-500/15 text-amber-400'} font-bold">${isUpbit ? '업비트' : 'USDT'}</span>
             </div>
             <div class="text-[10px] text-[#787b86] truncate">${w.name}</div>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
             <div class="text-right font-mono-num">
-              <div class="text-xs font-bold text-[#d1d4dc]">${tk ? fmtPrice(tk.price) : 'TV LIVE'}</div>
-              <div class="text-[10px] font-bold ${pct === null ? 'text-slate-500' : pct >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}">
-                ${pct === null ? '차트 열기' : `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`}
+              <div class="text-xs font-bold text-[#d1d4dc]">${tk ? fmtSymPrice(w.symbol, tk.price) : '--'}</div>
+              <div class="text-[10px] font-bold ${pct === null ? 'text-slate-500' : pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                ${pct === null ? '로딩' : `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`}
               </div>
             </div>
             <button type="button" data-delwl="${w.symbol}" class="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 p-0.5" title="관심종목 삭제">
@@ -646,7 +734,7 @@
           <button type="button" data-delalert="${idx}" class="text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
         </div>
         <div class="font-mono-num text-[11px] ${al.cond === 'above' ? 'text-emerald-400' : 'text-rose-400'} font-bold">
-          ${al.cond === 'above' ? '↑ 이상 돌파' : '↓ 이하 하락'} $${fmtPrice(al.price)}
+          ${al.cond === 'above' ? '↑ 이상 돌파' : '↓ 이하 하락'} ${fmtSymPrice(al.symbol, al.price)}
         </div>
         ${al.memo ? `<div class="text-[10px] text-slate-400 mt-0.5">${al.memo}</div>` : ''}
         <div class="text-[10px] mt-1 font-bold ${al.triggered ? 'text-emerald-400' : 'text-amber-400'}">
@@ -666,28 +754,6 @@
       });
     });
     if (window.lucide) window.lucide.createIcons();
-  }
-
-  function loadTvScript(callback) {
-    if (window.TradingView) {
-      callback();
-      return;
-    }
-    if (!state.tvScriptLoaded) {
-      state.tvScriptLoaded = true;
-      const s = document.createElement('script');
-      s.src = 'https://s3.tradingview.com/tv.js';
-      s.async = true;
-      s.onload = () => callback();
-      document.head.appendChild(s);
-    } else {
-      const wait = setInterval(() => {
-        if (window.TradingView) {
-          clearInterval(wait);
-          callback();
-        }
-      }, 150);
-    }
   }
 
   function destroyPaneCharts(pane) {
@@ -714,40 +780,13 @@
     destroyPaneCharts(pane);
     hostEl.innerHTML = '';
 
-    // Official TradingView Widget Mode (for Stocks/Indices or when user toggles Crypto to TV widget)
-    if (pane.engine === 'tradingview' || pane.type === 'stock') {
-      const wid = `tv-widget-pane-${paneIdx}-${Date.now()}`;
-      hostEl.innerHTML = `<div id="${wid}" class="w-full h-full"></div>`;
-      const tfMap = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W' };
-      loadTvScript(() => {
-        if (!document.getElementById(wid) || !window.TradingView) return;
-        const light = isLightMode();
-        new window.TradingView.widget({
-          autosize: true,
-          symbol: pane.tvSymbol,
-          interval: tfMap[pane.interval] || 'D',
-          timezone: 'Asia/Seoul',
-          theme: light ? 'light' : 'dark',
-          style: pane.chartStyle === 'heikin' ? '8' : pane.chartStyle === 'line' ? '2' : pane.chartStyle === 'area' ? '3' : '1',
-          locale: 'kr',
-          toolbar_bg: light ? '#f8fafc' : '#1e222d',
-          enable_publishing: false,
-          hide_side_toolbar: state.layout === '4',
-          allow_symbol_change: true,
-          studies: ['RSI@tv-basicstudies'],
-          container_id: wid
-        });
-      });
-      return;
-    }
-
-    // Pro Custom Engine Mode (Binance Live Crypto + Unlimited Indicators + Drawings + Replay + Backtest)
+    // 100% Open-Source Canvas Engine Mode (Binance USDT + Upbit KRW)
     if (!pane.candles || pane.candles.length === 0) {
       hostEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">실시간 ${pane.symbol} (${pane.interval}) 캔들 로딩 중...</div>`;
       try {
-        pane.candles = await fetchBinanceKlines(pane.symbol, pane.interval, 300);
+        pane.candles = await fetchMarketKlines(pane.symbol, pane.interval, 300);
       } catch (err) {
-        hostEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-rose-400">${pane.symbol} 바이낸스 시세 로드 실패 (${err.message})</div>`;
+        hostEl.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-rose-400">${pane.symbol} 시세 로드 실패 (${err.message})</div>`;
         return;
       }
     }
@@ -814,25 +853,31 @@
 
     let mainSeries;
     if (pane.chartStyle === 'line') {
-      mainSeries = chart.addLineSeries({ color: '#2962ff', lineWidth: 2 });
+      mainSeries = chart.addLineSeries({ color: '#06b6d4', lineWidth: 2 });
       mainSeries.setData(displayCandles.map((c) => ({ time: c.time, value: c.close })));
     } else if (pane.chartStyle === 'area') {
       mainSeries = chart.addAreaSeries({
-        lineColor: '#2962ff',
-        topColor: 'rgba(41, 98, 255, 0.35)',
-        bottomColor: 'rgba(41, 98, 255, 0.02)',
+        lineColor: '#06b6d4',
+        topColor: 'rgba(6, 182, 212, 0.32)',
+        bottomColor: 'rgba(6, 182, 212, 0.02)',
         lineWidth: 2
       });
       mainSeries.setData(displayCandles.map((c) => ({ time: c.time, value: c.close })));
     } else {
       mainSeries = chart.addCandlestickSeries({
-        upColor: '#089981',
-        downColor: '#f23645',
+        upColor: '#10b981',
+        downColor: '#f43f5e',
         borderVisible: false,
-        wickUpColor: '#089981',
-        wickDownColor: '#f23645'
+        wickUpColor: '#10b981',
+        wickDownColor: '#f43f5e'
       });
       mainSeries.setData(displayCandles.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    }
+    if (String(pane.symbol).startsWith('KRW-')) {
+      const lastClose = displayCandles[displayCandles.length - 1]?.close || 1000;
+      mainSeries.applyOptions({
+        priceFormat: lastClose >= 100 ? { type: 'price', precision: 0, minMove: 1 } : { type: 'price', precision: 2, minMove: 0.01 }
+      });
     }
     pane.mainSeries = mainSeries;
 
@@ -1101,18 +1146,16 @@
     syncTopToolbarToActivePane();
   }
 
-  function selectSymbolIntoActivePane(item) {
+  function selectSymbolIntoActivePane(rawItem) {
+    const item = normalizeSymbolItem(rawItem);
     const p = getActivePane();
-    // Persist current symbol's drawings before switching
     if (p.symbol && p.drawings) state.drawingsBySymbol[p.symbol] = p.drawings;
     p.symbol = item.symbol;
     p.name = item.name;
     p.type = item.type;
-    p.tvSymbol = item.tvSymbol;
-    p.engine = item.type === 'crypto' ? 'pro' : 'tradingview';
+    p.engine = 'pro';
     p.candles = [];
     p.backtestMarkers = [];
-    // Restore previously saved drawings for the newly selected symbol!
     p.drawings = loadDrawingsForSymbol(item.symbol);
     if (state.replay.active) stopReplay();
     saveWorkspaceState(false);
@@ -1121,11 +1164,11 @@
     renderPane(state.activePaneIdx);
   }
 
-  // Bar Replay Pro Controls
+  // Bar Replay Controls
   function startReplay() {
     const p = getActivePane();
-    if (p.type !== 'crypto' || p.engine !== 'pro' || p.candles.length < 70) {
-      toast('바 리플레이는 Pro 엔진 코인 차트에서 사용할 수 있습니다.');
+    if (!p.candles || p.candles.length < 70) {
+      toast('캔들 데이터가 충분한 차트에서 리플레이를 시작할 수 있습니다.');
       return;
     }
     state.replay.active = true;
@@ -1173,8 +1216,8 @@
   // Strategy Backtester
   function runActiveBacktest() {
     const p = getActivePane();
-    if (p.type !== 'crypto' || p.engine !== 'pro' || !p.candles || p.candles.length < 60) {
-      toast('전략 백테스터는 Pro 엔진 코인 차트에서 실행할 수 있습니다.');
+    if (!p.candles || p.candles.length < 60) {
+      toast('캔들 로딩 완료 후 백테스트를 실행해 주세요.');
       return;
     }
     const stratId = document.getElementById('sel-strategy')?.value || 'supertrend';
@@ -1220,8 +1263,8 @@
             .map(
               (tr) => `
             <div class="grid grid-cols-4 gap-2 px-2 py-1 border-b border-[#2a2e39]/60">
-              <span>$${fmtPrice(tr.entryPrice)}</span>
-              <span>$${fmtPrice(tr.exitPrice)}</span>
+              <span>${fmtSymPrice(p.symbol, tr.entryPrice)}</span>
+              <span>${fmtSymPrice(p.symbol, tr.exitPrice)}</span>
               <span class="${tr.pct >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${tr.pct >= 0 ? '+' : ''}${tr.pct}%</span>
               <span class="text-slate-400">${tr.open ? '보유중' : '청산완료'}</span>
             </div>`
@@ -1315,7 +1358,7 @@
     document.getElementById('btn-symbol-search')?.addEventListener('click', openSymModal);
     document.getElementById('btn-add-symbol-wl')?.addEventListener('click', openSymModal);
 
-    // Custom Coin/Stock Form
+    // Custom Coin Form (Binance USDT & Upbit KRW)
     document.getElementById('form-add-custom-symbol')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const rawType = document.getElementById('custom-sym-type').value;
@@ -1324,15 +1367,14 @@
       if (!code) return;
 
       let item;
-      if (rawType === 'crypto') {
-        const sym = code.endsWith('USDT') ? code : `${code}USDT`;
-        item = { symbol: sym, name: customName || `${code} / TetherUS`, type: 'crypto', tvSymbol: `BINANCE:${sym}` };
-      } else if (rawType === 'kr_stock') {
-        const sym = code.startsWith('KRX:') ? code : `KRX:${code}`;
-        item = { symbol: sym, name: customName || `한국주식 ${code}`, type: 'stock', tvSymbol: sym };
+      if (rawType === 'upbit' || code.startsWith('KRW-')) {
+        const clean = code.replace(/^KRW-/, '').replace(/USDT$/, '');
+        const sym = `KRW-${clean}`;
+        item = { symbol: sym, name: customName || `${clean} (업비트 KRW)`, type: 'upbit' };
       } else {
-        const sym = code.includes(':') ? code : `NASDAQ:${code}`;
-        item = { symbol: sym, name: customName || `미국주식 ${code}`, type: 'stock', tvSymbol: sym };
+        const clean = code.replace(/^KRW-/, '').replace(/USDT$/, '');
+        const sym = `${clean}USDT`;
+        item = { symbol: sym, name: customName || `${clean} (Binance USDT)`, type: 'binance' };
       }
 
       if (!state.watchlist.some((w) => w.symbol === item.symbol)) {
@@ -1381,22 +1423,8 @@
         document.querySelectorAll('#layout-selector [data-layout]').forEach((b) => b.classList.toggle('active', b === btn));
         saveWorkspaceState(false);
         renderMultiChartGrid();
-        toast(`멀티 차트 레이아웃 변경 및 저장됨 (${state.layout.toUpperCase()})`);
+        toast(`멀티차트 레이아웃 변경 및 저장됨 (${state.layout.toUpperCase()})`);
       });
-    });
-
-    // Engine Toggle (for Crypto: Pro Quant <-> Official TradingView Widget)
-    document.getElementById('btn-toggle-engine')?.addEventListener('click', () => {
-      const p = getActivePane();
-      if (p.type !== 'crypto') {
-        toast('주식 종목은 TradingView 공식 차트 엔진을 사용합니다.');
-        return;
-      }
-      p.engine = p.engine === 'pro' ? 'tradingview' : 'pro';
-      saveWorkspaceState(false);
-      syncTopToolbarToActivePane();
-      renderPane(state.activePaneIdx);
-      toast(p.engine === 'pro' ? 'Pro 퀀트 엔진(무제한 지표·리플레이·백테스트) 활성화' : 'TradingView 공식 위젯 엔진 활성화');
     });
 
     // Left Drawing Toolbar
@@ -1487,13 +1515,16 @@
       });
     });
 
-    // Unlimited Alerts Modal
+    // Price Alerts Modal
     const openAlertModal = () => {
       const p = getActivePane();
-      const sym = p.type === 'crypto' ? p.symbol : 'BTCUSDT';
+      const sym = p.symbol || 'BTCUSDT';
       document.getElementById('alert-symbol').value = sym;
       const tk = state.tickerMap[sym];
-      if (tk) document.getElementById('alert-price').value = Math.round(tk.price * 1.02);
+      if (tk) {
+        const rawTarget = tk.price * 1.02;
+        document.getElementById('alert-price').value = String(sym).startsWith('KRW-') ? Math.round(rawTarget) : Number(rawTarget.toFixed(2));
+      }
       document.getElementById('modal-alert')?.classList.remove('hidden');
     };
     document.getElementById('btn-open-alert')?.addEventListener('click', openAlertModal);
@@ -1510,7 +1541,7 @@
       saveJson(LS_ALERTS, state.alerts);
       renderAlertsList();
       document.getElementById('modal-alert')?.classList.add('hidden');
-      toast(`${symbol} $${fmtPrice(price)} 알림 등록 완료!`);
+      toast(`${symbol} ${fmtSymPrice(symbol, price)} 알림 등록 완료!`);
     });
 
     // GitHub Cloud Sync Modal & Buttons
@@ -1554,7 +1585,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tvpro_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `crytopnl_multichart_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast('관심종목 · 작도 · 레이아웃 백업 파일(JSON)이 저장되었습니다!');
@@ -1631,7 +1662,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch { return 'dark'; } })();
+    const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } })();
     applyTheme(savedTheme, false);
     restoreWorkspaceState();
     bindEvents();
@@ -1640,6 +1671,19 @@
     renderMultiChartGrid();
     refreshWatchlistTickers();
     pullWorkspaceFromGitHub(true);
+
+    // Sync theme in real time with parent CrytoPnL page
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'CRYTOPNL_THEME') {
+        applyTheme(e.data.theme, true);
+      }
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY && e.newValue) {
+        applyTheme(e.newValue, true);
+      }
+    });
+
     setInterval(refreshWatchlistTickers, 15000);
     if (window.lucide) window.lucide.createIcons();
   });

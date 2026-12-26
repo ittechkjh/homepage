@@ -1,15 +1,15 @@
-/* BTC QUANT PRO - Institutional Dark Crypto Terminal Styles */
+/* CrytoPnL Unified BTC Quant Analysis Styles (Navy / Cyan Design System) */
 
 :root {
-  --bg-base: #0a0d14;
-  --bg-card: #111622;
-  --bg-elevated: #161d2d;
-  --border-subtle: #1f293d;
-  --border-strong: #2d3b55;
+  --bg-base: #07090e;
+  --bg-card: #0b0f19;
+  --bg-elevated: #0f172a;
+  --border-subtle: #131d38;
+  --border-strong: #1e294b;
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --btc-gold: #f7931a;
+  --btc-gold: #06b6d4;
   --bull-green: #10b981;
   --bear-red: #f43f5e;
   --accent-cyan: #06b6d4;
@@ -20,10 +20,35 @@
 }
 
 body {
-  font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   background-color: var(--bg-base);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Seamless Zero-Box Integration inside CrytoPnL Tab */
+html.is-embedded,
+html.is-embedded body {
+  background-color: transparent !important;
+  overflow-x: hidden;
+}
+
+html.is-embedded .standalone-only {
+  display: none !important;
+}
+
+html.is-embedded #quant-main-wrap {
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+html.is-embedded > body > div.max-w-7xl {
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 .font-mono-num {
@@ -72,9 +97,9 @@ body {
 }
 
 .tf-btn.active {
-  color: #ffffff;
-  background: #f7931a;
-  border-color: #f7931a;
+  color: #07090e;
+  background: #22d3ee;
+  border-color: #22d3ee;
 }
 
 .overlay-chip {
@@ -178,7 +203,7 @@ body {
   animation: softPulse 1.8s infinite;
 }
 
-/* TradingView-style Chart Mode Tabs & Left Drawing Toolbar */
+/* CrytoPnL Chart Mode Tabs & Left Drawing Toolbar */
 .chart-mode-btn {
   padding: 6px 14px;
   border-radius: 9px;

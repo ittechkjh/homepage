@@ -138,6 +138,10 @@ function applyTheme(theme) {
     if (typeof initChart === 'function') {
       initChart();
     }
+    const qFrame = document.getElementById('quant-pro-frame');
+    if (qFrame && qFrame.contentWindow) {
+      qFrame.contentWindow.postMessage({ type: 'CRYTOPNL_THEME', theme }, '*');
+    }
   } catch(e) {}
 }
 
@@ -8736,8 +8740,8 @@ const ROUTE_SEO_MAP = {
     desc: "2025·2026년 개정세법 완벽 반영! 근로소득공제, 신용카드·체크카드, 인적공제, IRP·연금저축, 의료비·교육비·월세액 세액공제 및 13월의 월급 환급액 정밀 모의계산"
   },
   'quant-pro': {
-    title: "CrytoPnL – BTC QUANT PRO 비트코인 매수·매도 타점 & 멀티차트 터미널",
-    desc: "실시간 바이낸스·업비트 시세, 기술적 분석 기법(EMA·RSI·SMC), Mempool 온체인 해시리본, 과거 프랙탈 상관관계 기반 비트코인 타점 및 멀티차트 백테스터"
+    title: "CrytoPnL – BTC 퀀트 매수·매도 타점 & 멀티차트 백테스팅 분석",
+    desc: "실시간 바이낸스·업비트 시세, 기술적 분석 기법(EMA·RSI·SMC), Mempool 온체인 해시리본, 과거 프랙탈 상관관계 기반 비트코인 타점 및 4분할 전략 백테스터"
   }
 };
 
@@ -8908,22 +8912,50 @@ function updateQuantProModeButtons(mode) {
   const dashBtn = document.getElementById('btn-quant-mode-dashboard');
   const termBtn = document.getElementById('btn-quant-mode-terminal');
   const extLink = document.getElementById('quant-pro-open-ext');
+  const wrap = document.getElementById('quant-pro-frame-wrap');
+  const frame = document.getElementById('quant-pro-frame');
   const isTerm = (mode === 'terminal');
 
   if (dashBtn) {
     dashBtn.className = !isTerm
-      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-sm'
-      : 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-amber-500/40';
+      ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
+      : 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
   }
   if (termBtn) {
     termBtn.className = isTerm
-      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
-      : 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
+      ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
+      : 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
   }
   if (extLink) {
     extLink.setAttribute('href', isTerm ? '/quant/terminal' : '/quant/');
   }
+  if (wrap && frame) {
+    if (isTerm) {
+      wrap.className = 'w-full rounded-2xl overflow-hidden border border-navy-800 shadow-xl';
+      frame.setAttribute('scrolling', 'auto');
+      frame.style.height = 'calc(100vh - 170px)';
+      frame.style.minHeight = '720px';
+    } else {
+      wrap.className = 'w-full';
+      frame.setAttribute('scrolling', 'no');
+      frame.style.minHeight = '1180px';
+    }
+  }
 }
+
+window.addEventListener('message', (e) => {
+  if (!e.data || e.data.type !== 'CRYTOPNL_QUANT_RESIZE') return;
+  const frame = document.getElementById('quant-pro-frame');
+  if (!frame) return;
+  let isTerm = false;
+  try {
+    const p = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
+    isTerm = p.includes('terminal');
+  } catch (err) {}
+  if (!isTerm && typeof e.data.height === 'number' && e.data.height > 300) {
+    frame.style.height = (e.data.height + 16) + 'px';
+  }
+});
 
 function initQuantProTab(targetMode) {
   const frame = document.getElementById('quant-pro-frame');
@@ -8932,6 +8964,11 @@ function initQuantProTab(targetMode) {
     frame._quantLoadBound = true;
     frame.addEventListener('load', () => {
       try {
+        const curTheme = document.documentElement.classList.contains('theme-light') ? 'light' : 'dark';
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'CRYTOPNL_THEME', theme: curTheme }, '*');
+          frame.contentWindow.postMessage({ type: 'CRYTOPNL_REQUEST_HEIGHT' }, '*');
+        }
         const path = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
         if (path.includes('terminal')) {
           updateQuantProModeButtons('terminal');
@@ -8944,10 +8981,12 @@ function initQuantProTab(targetMode) {
   const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal' : '/quant/';
   const currentAttr = frame.getAttribute('src');
   if (!currentAttr) {
-    frame.setAttribute('src', desiredSrc);
     updateQuantProModeButtons(targetMode === 'terminal' ? 'terminal' : 'dashboard');
+    frame.setAttribute('src', desiredSrc);
   } else if (targetMode) {
     switchQuantProMode(targetMode);
+  } else if (frame.contentWindow) {
+    try { frame.contentWindow.postMessage({ type: 'CRYTOPNL_REQUEST_HEIGHT' }, '*'); } catch (e) {}
   }
 }
 window.initQuantProTab = initQuantProTab;
