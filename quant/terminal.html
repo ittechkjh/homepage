@@ -27,7 +27,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/quant/css/terminal.css?v=20261226_02">
+  <link rel="stylesheet" href="/quant/css/terminal.css?v=20261226_03">
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
@@ -159,41 +159,8 @@
        ======================================================================== -->
   <div class="flex-1 flex min-h-0 overflow-hidden">
 
-    <!-- LEFT DRAWING TOOLBAR -->
-    <aside class="tv-leftbar" id="left-draw-bar">
-      <button type="button" data-tool="cursor" class="tv-tool active" title="크로스헤어 / 탐색">
-        <i data-lucide="crosshair" class="w-4 h-4"></i>
-      </button>
-      <button type="button" data-tool="trendline" class="tv-tool" title="추세선 (2점 클릭)">
-        <i data-lucide="trending-up" class="w-4 h-4"></i>
-      </button>
-      <button type="button" data-tool="hline" class="tv-tool" title="수평 지지/저항선 (1점 클릭)">
-        <i data-lucide="minus" class="w-4 h-4"></i>
-      </button>
-      <button type="button" data-tool="vline" class="tv-tool" title="수직 기준선 (1점 클릭)">
-        <i data-lucide="separator-vertical" class="w-4 h-4"></i>
-      </button>
-      <button type="button" data-tool="fib" class="tv-tool" title="피보나치 되돌림 (고점·저점 2점 클릭)">
-        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-      </button>
-      <div class="w-6 h-px bg-[#2a2e39] my-1"></div>
-      <button type="button" data-tool="longpos" class="tv-tool text-emerald-400" title="롱(Long) 포지션 손익비 도구 (진입가 클릭)">
-        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-      </button>
-      <button type="button" data-tool="shortpos" class="tv-tool text-rose-400" title="숏(Short) 포지션 손익비 도구 (진입가 클릭)">
-        <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
-      </button>
-      <div class="w-6 h-px bg-[#2a2e39] my-1"></div>
-      <button type="button" id="btn-magnet" class="tv-tool" title="자석 모드 (OHLC 종가 스냅)">
-        <i data-lucide="magnet" class="w-4 h-4"></i>
-      </button>
-      <button type="button" id="btn-log" class="tv-tool font-mono-num text-[10px] font-extrabold" title="로그(Log) 스케일">
-        LOG
-      </button>
-      <button type="button" id="btn-clear-draw" class="tv-tool hover:text-rose-400" title="현재 차트 작도 모두 지우기">
-        <i data-lucide="trash-2" class="w-4 h-4"></i>
-      </button>
-    </aside>
+    <!-- LEFT EXPANDABLE DRAWING TOOLBAR (Populated dynamically by drawing-engine.js) -->
+    <aside class="tv-leftbar" id="left-draw-bar"></aside>
 
     <!-- CENTER: REPLAY BAR + MULTI-CHART GRID + COLLAPSIBLE BOTTOM STRATEGY TESTER -->
     <div class="flex-1 flex flex-col min-w-0 min-h-0">
@@ -477,8 +444,9 @@
 
   <div id="tv-toast" class="tv-toast"></div>
 
-  <script src="/quant/js/indicators.js?v=20261226_02"></script>
-  <script src="/quant/js/terminal-engine.js?v=20261226_02"></script>
-  <script src="/quant/js/terminal.js?v=20261226_02"></script>
+  <script src="/quant/js/indicators.js?v=20261226_03"></script>
+  <script src="/quant/js/terminal-engine.js?v=20261226_03"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261226_03"></script>
+  <script src="/quant/js/terminal.js?v=20261226_03"></script>
 </body>
 </html>

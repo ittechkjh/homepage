@@ -71,13 +71,15 @@
     },
     subpane: 'rsi', // 'rsi' | 'macd' | 'none'
     logScale: false,
-    activeTool: 'cursor', // 'cursor' | 'hline' | 'trendline' | 'fibdraw'
-    pendingPoint: null,
-    userDrawings: {
-      hlines: [],
-      trendlines: [],
-      fibs: []
-    },
+    drawingStore: (() => {
+      try {
+        const raw = localStorage.getItem('crytopnl_quant_drawings_v1');
+        return raw ? JSON.parse(raw) : { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
+      } catch {
+        return { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
+      }
+    })(),
+    drawOverlay: null,
     selectedFractalIdx: 0,
     marketData: null,
     analysis: null,
@@ -297,81 +299,14 @@
     `;
   }
 
-  function updateDrawHint() {
-    const pill = document.getElementById('draw-hint-pill');
-    if (!pill) return;
-    if (state.activeTool === 'cursor') {
-      pill.classList.add('hidden');
-      return;
-    }
-    const msgs = {
-      hline: '수평선 모드: 차트에서 원하는 가격 위치를 클릭하세요',
-      trendline: state.pendingPoint
-        ? '추세선 모드: 두 번째 지점을 클릭해 추세선을 완성하세요'
-        : '추세선 모드: 시작 지점을 클릭하세요',
-      fibdraw: state.pendingPoint
-        ? '피보나치 모드: 두 번째 가격 지점(고점/저점)을 클릭하세요'
-        : '피보나치 모드: 첫 번째 가격 지점(고점/저점)을 클릭하세요'
-    };
-    pill.textContent = msgs[state.activeTool] || '';
-    pill.classList.remove('hidden');
-  }
+  const drawCtrl = window.QuantDrawingEngine.createController({
+    onToast: (m) => showToast(m)
+  });
 
-  function applyUserDrawings(chart, candleSeries) {
-    // 1. User Horizontal Lines
-    state.userDrawings.hlines.forEach((p, idx) => {
-      candleSeries.createPriceLine({
-        price: p,
-        color: '#38bdf8',
-        lineWidth: 1.5,
-        lineStyle: window.LightweightCharts.LineStyle.Solid,
-        axisLabelVisible: true,
-        title: `수평선 #${idx + 1}`
-      });
-    });
-
-    // 2. User Trendlines
-    state.userDrawings.trendlines.forEach((tl) => {
-      const pts = [tl.p1, tl.p2].sort((a, b) => a.time - b.time);
-      if (pts[0].time === pts[1].time) return;
-      const line = chart.addLineSeries({
-        color: '#facc15',
-        lineWidth: 2,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-      line.setData([
-        { time: pts[0].time, value: pts[0].price },
-        { time: pts[1].time, value: pts[1].price }
-      ]);
-    });
-
-    // 3. User Custom Fibonacci Retracements
-    const fibRatios = [
-      { r: 0, label: '0%', color: '#94a3b8' },
-      { r: 0.236, label: '23.6%', color: '#38bdf8' },
-      { r: 0.382, label: '38.2%', color: '#10b981' },
-      { r: 0.5, label: '50.0%', color: '#facc15' },
-      { r: 0.618, label: '61.8%', color: '#f97316' },
-      { r: 0.786, label: '78.6%', color: '#fb7185' },
-      { r: 1, label: '100%', color: '#94a3b8' }
-    ];
-    state.userDrawings.fibs.forEach((fb) => {
-      const hi = Math.max(fb.p1, fb.p2);
-      const lo = Math.min(fb.p1, fb.p2);
-      const diff = hi - lo;
-      if (diff <= 0) return;
-      fibRatios.forEach((fr) => {
-        candleSeries.createPriceLine({
-          price: hi - diff * fr.r,
-          color: fr.color,
-          lineWidth: 1,
-          lineStyle: window.LightweightCharts.LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `작도 Fib ${fr.label}`
-        });
-      });
-    });
+  function saveQuantDrawings() {
+    try {
+      localStorage.setItem('crytopnl_quant_drawings_v1', JSON.stringify(state.drawingStore));
+    } catch {}
   }
 
   function renderSubPane(candles, a) {
@@ -443,6 +378,10 @@
     }
 
     // Two-way timeScale sync between main chart and lower indicator sub-pane
+    if (state.drawOverlay) {
+      try { state.drawOverlay.destroy(); } catch {}
+      state.drawOverlay = null;
+    }
     if (state.chart) {
       let syncing = false;
       state.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
@@ -466,6 +405,10 @@
     const container = document.getElementById('tv-chart-container');
     if (!container || !window.LightweightCharts || !state.marketData || !state.analysis) return;
 
+    if (state.drawOverlay) {
+      try { state.drawOverlay.destroy(); } catch {}
+      state.drawOverlay = null;
+    }
     if (state.chart) {
       state.chart.remove();
       state.chart = null;
@@ -540,51 +483,6 @@
       }
       const bar = param.seriesData.get(candleSeries);
       if (bar) updateOhlcvHud(bar);
-    });
-
-    // Interactive Drawing Tool Click Handler
-    chart.subscribeClick((param) => {
-      if (state.activeTool === 'cursor' || !param || !param.point) return;
-      const price = candleSeries.coordinateToPrice(param.point.y);
-      if (price === null || isNaN(price)) return;
-
-      if (state.activeTool === 'hline') {
-        state.userDrawings.hlines.push(price);
-        showToast(`수평 지지/저항선 추가 (${fmtUsd(price)})`);
-        renderChart();
-        return;
-      }
-
-      if (state.activeTool === 'trendline') {
-        if (!param.time) {
-          showToast('캔들이 있는 영역을 클릭해 주세요.');
-          return;
-        }
-        if (!state.pendingPoint) {
-          state.pendingPoint = { time: param.time, price };
-          updateDrawHint();
-        } else {
-          state.userDrawings.trendlines.push({ p1: state.pendingPoint, p2: { time: param.time, price } });
-          state.pendingPoint = null;
-          showToast('추세선 작도가 완료되었습니다.');
-          updateDrawHint();
-          renderChart();
-        }
-        return;
-      }
-
-      if (state.activeTool === 'fibdraw') {
-        if (!state.pendingPoint) {
-          state.pendingPoint = { price };
-          updateDrawHint();
-        } else {
-          state.userDrawings.fibs.push({ p1: state.pendingPoint.price, p2: price });
-          state.pendingPoint = null;
-          showToast('사용자 피보나치 되돌림 작도가 완료되었습니다.');
-          updateDrawHint();
-          renderChart();
-        }
-      }
     });
 
     // Volume histogram at bottom 16%
@@ -704,11 +602,24 @@
       });
     }
 
-    // Apply user custom drawings
-    applyUserDrawings(chart, candleSeries);
-
     chart.timeScale().fitContent();
     renderSubPane(candles, a);
+
+    // Attach Interactive HTML5 Canvas Drawing Overlay
+    const exKey = isKrw ? 'UPBIT' : 'BINANCE';
+    if (!state.drawingStore[exKey]) state.drawingStore[exKey] = { objects: [] };
+    state.drawOverlay = drawCtrl.attachPane({
+      containerEl: container,
+      chart,
+      series: candleSeries,
+      getCandles: () => candles,
+      getStore: () => state.drawingStore[exKey],
+      onSave: () => saveQuantDrawings(),
+      formatPrice: (v) => (isKrw ? fmtKrw(v) : fmtUsd(v, 1)),
+      isLightMode,
+      isActivePane: () => true,
+      onToast: showToast
+    });
 
     state.resizeObserver = new ResizeObserver(() => {
       if (state.chart && container.clientWidth > 0) {
@@ -786,7 +697,6 @@
 
   async function switchExchangeMarket(market) {
     state.exchange = market;
-    state.userDrawings = { hlines: [], trendlines: [], fibs: [] };
     document.querySelectorAll('#exchange-market-tabs [data-market]').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-market') === market);
     });
@@ -1246,29 +1156,15 @@
       });
     });
 
-    // Drawing Toolbar
-    document.querySelectorAll('#draw-toolbar [data-tool]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeTool = btn.getAttribute('data-tool');
-        state.pendingPoint = null;
-        document.querySelectorAll('#draw-toolbar [data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
-        updateDrawHint();
-      });
-    });
-
-    document.getElementById('btn-log-scale')?.addEventListener('click', (e) => {
-      state.logScale = !state.logScale;
-      e.currentTarget.classList.toggle('active', state.logScale);
-      renderChart();
-      showToast(state.logScale ? '로그(Log) 스케일 적용됨' : '일반 선형 스케일 적용됨');
-    });
-
-    document.getElementById('btn-clear-drawings')?.addEventListener('click', () => {
-      state.userDrawings = { hlines: [], trendlines: [], fibs: [] };
-      state.pendingPoint = null;
-      updateDrawHint();
-      renderChart();
-      showToast('작도한 모든 선이 삭제되었습니다.');
+    // Mount Expanded Left Drawing Toolbar
+    window.QuantDrawingEngine.mountToolbar(document.getElementById('draw-toolbar'), drawCtrl, {
+      showLogToggle: true,
+      isLogActive: () => state.logScale,
+      onToggleLog: () => {
+        state.logScale = !state.logScale;
+        renderChart();
+        showToast(state.logScale ? '로그(Log) 스케일 적용됨' : '일반 선형 스케일 적용됨');
+      }
     });
 
     // Lower Sub-Pane Switcher (RSI / MACD / Hide)

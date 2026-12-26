@@ -30,7 +30,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/quant/css/style.css?v=20261226_02">
+  <link rel="stylesheet" href="/quant/css/style.css?v=20261226_03">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -260,30 +260,10 @@
         </div>
       </div>
 
-      <!-- QUANT CHART (Left Drawing Toolbar + Crosshair HUD + Main Chart + Synced RSI/MACD Pane) -->
+      <!-- QUANT CHART (Left Expandable Drawing Toolbar + Crosshair HUD + Main Chart + Synced RSI/MACD Pane) -->
       <div id="quant-chart-layout" class="flex gap-2.5">
-        <!-- Left Vertical Drawing Toolbar -->
-        <div id="draw-toolbar" class="flex flex-col items-center gap-1.5 p-1.5 rounded-xl bg-[#0b0f19] border border-[#1f293d] flex-shrink-0">
-          <button type="button" data-tool="cursor" class="draw-tool-btn active" title="기본 커서 (탐색)">
-            <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
-          </button>
-          <button type="button" data-tool="hline" class="draw-tool-btn" title="수평 지지/저항선 (차트 클릭)">
-            <i data-lucide="minus" class="w-4 h-4"></i>
-          </button>
-          <button type="button" data-tool="trendline" class="draw-tool-btn" title="추세선 그리기 (2점 클릭)">
-            <i data-lucide="trending-up" class="w-4 h-4"></i>
-          </button>
-          <button type="button" data-tool="fibdraw" class="draw-tool-btn" title="피보나치 되돌림 작도 (고점·저점 2점 클릭)">
-            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-          </button>
-          <div class="w-5 h-px bg-[#1f293d] my-0.5"></div>
-          <button type="button" id="btn-log-scale" class="draw-tool-btn font-mono-num text-[10px] font-extrabold" title="로그 스케일 전환">
-            LOG
-          </button>
-          <button type="button" id="btn-clear-drawings" class="draw-tool-btn hover:text-rose-400" title="내가 그린 선 모두 지우기">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <!-- Left Vertical Drawing Toolbar (Populated dynamically by drawing-engine.js) -->
+        <div id="draw-toolbar" class="flex flex-col items-center gap-1 p-1.5 rounded-xl bg-[#0b0f19] border border-[#1f293d] flex-shrink-0"></div>
 
         <!-- Chart Stack (Main Candlestick + Synchronized RSI/MACD Sub-Pane) -->
         <div class="flex-1 min-w-0 flex flex-col gap-2">
@@ -482,8 +462,9 @@
 
   <div id="app-toast" class="toast-pill"></div>
 
-  <script src="/quant/js/indicators.js?v=20261226_02"></script>
-  <script src="/quant/js/api.js?v=20261226_02"></script>
-  <script src="/quant/js/app.js?v=20261226_02"></script>
+  <script src="/quant/js/indicators.js?v=20261226_03"></script>
+  <script src="/quant/js/api.js?v=20261226_03"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261226_03"></script>
+  <script src="/quant/js/app.js?v=20261226_03"></script>
 </body>
 </html>

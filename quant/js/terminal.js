@@ -139,13 +139,14 @@
         macd: false,
         stochrsi: false
       },
-      drawings: { hlines: [], vlines: [], trendlines: [], fibs: [], positions: [] },
+      drawings: { objects: [] },
       candles: [],
       backtestMarkers: [],
       chart: null,
       mainSeries: null,
       subCharts: [],
-      resizeObs: null
+      resizeObs: null,
+      drawOverlay: null
     };
   }
 
@@ -177,20 +178,18 @@
     ]
   };
 
+  const drawCtrl = window.QuantDrawingEngine.createController({
+    onToast: (m) => toast(m)
+  });
+  let toolbarHandle = null;
+
   function emptyDrawings() {
-    return { hlines: [], vlines: [], trendlines: [], fibs: [], positions: [] };
+    return { objects: [] };
   }
 
-  function loadDrawingsForSymbol(sym) {
+  function loadDrawingsForSymbol(sym, candles) {
     const saved = state.drawingsBySymbol[sym];
-    if (!saved) return emptyDrawings();
-    return {
-      hlines: Array.isArray(saved.hlines) ? [...saved.hlines] : [],
-      vlines: Array.isArray(saved.vlines) ? [...saved.vlines] : [],
-      trendlines: Array.isArray(saved.trendlines) ? [...saved.trendlines] : [],
-      fibs: Array.isArray(saved.fibs) ? [...saved.fibs] : [],
-      positions: Array.isArray(saved.positions) ? [...saved.positions] : []
-    };
+    return window.QuantDrawingEngine.normalizeDrawingStore(saved, candles);
   }
 
   function saveWorkspaceState(showFeedback = false) {
@@ -628,7 +627,7 @@
     const activeIndCount = Object.values(p.indicators).filter(Boolean).length;
     document.getElementById('top-ind-count').textContent = activeIndCount;
 
-    document.getElementById('btn-log')?.classList.toggle('active', p.logScale);
+    if (toolbarHandle) toolbarHandle.refresh();
     renderWatchlistDetail();
   }
 
@@ -757,6 +756,10 @@
   }
 
   function destroyPaneCharts(pane) {
+    if (pane.drawOverlay) {
+      try { pane.drawOverlay.destroy(); } catch {}
+      pane.drawOverlay = null;
+    }
     if (pane.chart) {
       try { pane.chart.remove(); } catch {}
       pane.chart = null;
@@ -955,44 +958,13 @@
       mainSeries.setMarkers(allMarkers);
     }
 
-    // Apply User Drawings
-    pane.drawings.hlines.forEach((pr, idx) => {
-      mainSeries.createPriceLine({ price: pr, color: '#38bdf8', lineWidth: 1.5, axisLabelVisible: true, title: `H-Line ${idx + 1}` });
-    });
-    pane.drawings.trendlines.forEach((tl) => {
-      const pts = [tl.p1, tl.p2].sort((a, b) => a.time - b.time);
-      if (pts[0].time === pts[1].time) return;
-      const ls = chart.addLineSeries({ color: '#facc15', lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-      ls.setData([{ time: pts[0].time, value: pts[0].price }, { time: pts[1].time, value: pts[1].price }]);
-    });
-    pane.drawings.fibs.forEach((fb) => {
-      const hi = Math.max(fb.p1, fb.p2);
-      const lo = Math.min(fb.p1, fb.p2);
-      [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach((r) => {
-        mainSeries.createPriceLine({
-          price: hi - (hi - lo) * r,
-          color: r === 0.618 ? '#f97316' : r === 0.382 ? '#10b981' : '#64748b',
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: `Fib ${(r * 100).toFixed(1)}%`
-        });
-      });
-    });
-    pane.drawings.positions.forEach((pos) => {
-      const isLong = pos.side === 'long';
-      mainSeries.createPriceLine({ price: pos.entry, color: '#facc15', lineWidth: 1.5, axisLabelVisible: true, title: `${isLong ? 'LONG' : 'SHORT'} 진입` });
-      mainSeries.createPriceLine({ price: pos.tp, color: '#089981', lineWidth: 1.5, lineStyle: 2, axisLabelVisible: true, title: `TP (+5% / R:R 1:2)` });
-      mainSeries.createPriceLine({ price: pos.sl, color: '#f23645', lineWidth: 1.5, lineStyle: 1, axisLabelVisible: true, title: `SL (-2.5%)` });
-    });
-
     // HUD Update
     const hudEl = document.getElementById(`pane-ohlcv-${paneIdx}`);
     const setHud = (c) => {
       if (!hudEl || !c) return;
       const o = c.open ?? c.value, h = c.high ?? c.value, l = c.low ?? c.value, cl = c.close ?? c.value;
-      const cls = cl >= o ? 'text-[#089981]' : 'text-[#f23645]';
-      hudEl.innerHTML = `O <span class="${cls}">${fmtPrice(o)}</span> H <span class="${cls}">${fmtPrice(h)}</span> L <span class="${cls}">${fmtPrice(l)}</span> C <span class="${cls} font-bold">${fmtPrice(cl)}</span>`;
+      const cls = cl >= o ? 'text-emerald-400' : 'text-rose-400';
+      hudEl.innerHTML = `O <span class="${cls}">${fmtPrice(o, pane.symbol)}</span> H <span class="${cls}">${fmtPrice(h, pane.symbol)}</span> L <span class="${cls}">${fmtPrice(l, pane.symbol)}</span> C <span class="${cls} font-bold">${fmtPrice(cl, pane.symbol)}</span>`;
     };
     setHud(displayCandles[displayCandles.length - 1]);
 
@@ -1005,63 +977,22 @@
       if (bar) setHud(bar);
     });
 
-    // Drawing Tool Click Handler
-    chart.subscribeClick((param) => {
-      if (paneIdx !== state.activePaneIdx || state.activeTool === 'cursor' || !param || !param.point) return;
-      let price = mainSeries.coordinateToPrice(param.point.y);
-      if (price === null || isNaN(price)) return;
-
-      if (state.magnet && param.time) {
-        const match = activeCandles.find((c) => c.time === param.time);
-        if (match) price = match.close;
-      }
-
-      if (state.activeTool === 'hline') {
-        pane.drawings.hlines.push(price);
-        saveWorkspaceState(false);
-        toast(`수평선 추가 및 자동 저장 ($${fmtPrice(price)})`);
-        renderPane(paneIdx);
-      } else if (state.activeTool === 'vline' && param.time) {
-        pane.drawings.vlines.push(param.time);
-        saveWorkspaceState(false);
-        toast('수직 기준선 추가 및 자동 저장됨');
-      } else if (state.activeTool === 'trendline' && param.time) {
-        if (!state.pendingPoint) {
-          state.pendingPoint = { time: param.time, price };
-          toast('추세선: 두 번째 지점을 클릭하세요');
-        } else {
-          pane.drawings.trendlines.push({ p1: state.pendingPoint, p2: { time: param.time, price } });
-          state.pendingPoint = null;
-          saveWorkspaceState(false);
-          toast('추세선 작도 완료 (자동 저장됨)');
-          renderPane(paneIdx);
-        }
-      } else if (state.activeTool === 'fib') {
-        if (!state.pendingPoint) {
-          state.pendingPoint = { price };
-          toast('피보나치: 두 번째 가격 지점을 클릭하세요');
-        } else {
-          pane.drawings.fibs.push({ p1: state.pendingPoint.price, p2: price });
-          state.pendingPoint = null;
-          saveWorkspaceState(false);
-          toast('피보나치 되돌림 작도 완료 (자동 저장됨)');
-          renderPane(paneIdx);
-        }
-      } else if (state.activeTool === 'longpos' || state.activeTool === 'shortpos') {
-        const isLong = state.activeTool === 'longpos';
-        pane.drawings.positions.push({
-          side: isLong ? 'long' : 'short',
-          entry: price,
-          tp: isLong ? price * 1.05 : price * 0.95,
-          sl: isLong ? price * 0.975 : price * 1.025
-        });
-        saveWorkspaceState(false);
-        toast(`${isLong ? '롱(LONG)' : '숏(SHORT)'} 포지션 손익비(1:2) 저장됨`);
-        renderPane(paneIdx);
-      }
-    });
-
     chart.timeScale().fitContent();
+
+    // Attach Interactive HTML5 Canvas Drawing Overlay Engine
+    pane.drawings = window.QuantDrawingEngine.normalizeDrawingStore(pane.drawings, activeCandles);
+    pane.drawOverlay = drawCtrl.attachPane({
+      containerEl: mainEl,
+      chart,
+      series: mainSeries,
+      getCandles: () => activeCandles,
+      getStore: () => pane.drawings,
+      onSave: () => saveWorkspaceState(false),
+      formatPrice: (v) => fmtSymPrice(pane.symbol, v),
+      isLightMode,
+      isActivePane: () => state.activePaneIdx === paneIdx,
+      onToast: toast
+    });
 
     // Render Synchronized Lower Sub-Panes (RSI / MACD / StochRSI)
     activeSubs.forEach((sub) => {
@@ -1138,6 +1069,7 @@
           state.activePaneIdx = i;
           grid.querySelectorAll('.chart-pane').forEach((el, idx) => el.classList.toggle('active-pane', idx === i));
           syncTopToolbarToActivePane();
+          state.panes.forEach((pn) => pn.drawOverlay && pn.drawOverlay.requestDraw());
         }
       });
       grid.appendChild(div);
@@ -1427,37 +1359,18 @@
       });
     });
 
-    // Left Drawing Toolbar
-    document.querySelectorAll('#left-draw-bar [data-tool]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeTool = btn.getAttribute('data-tool');
-        state.pendingPoint = null;
-        document.querySelectorAll('#left-draw-bar [data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
-      });
-    });
-
-    document.getElementById('btn-magnet')?.addEventListener('click', (e) => {
-      state.magnet = !state.magnet;
-      e.currentTarget.classList.toggle('active', state.magnet);
-      toast(state.magnet ? '자석 모드(종가 스냅) ON' : '자석 모드 OFF');
-    });
-
-    document.getElementById('btn-log')?.addEventListener('click', () => {
-      const p = getActivePane();
-      p.logScale = !p.logScale;
-      saveWorkspaceState(false);
-      syncTopToolbarToActivePane();
-      renderPane(state.activePaneIdx);
-    });
-
-    document.getElementById('btn-clear-draw')?.addEventListener('click', () => {
-      const p = getActivePane();
-      p.drawings = emptyDrawings();
-      state.drawingsBySymbol[p.symbol] = emptyDrawings();
-      state.pendingPoint = null;
-      saveWorkspaceState(false);
-      renderPane(state.activePaneIdx);
-      toast('현재 종목의 모든 작도가 삭제 및 저장되었습니다.');
+    // Mount Expanded Left Drawing Toolbar
+    toolbarHandle = window.QuantDrawingEngine.mountToolbar(document.getElementById('left-draw-bar'), drawCtrl, {
+      showLogToggle: true,
+      isLogActive: () => Boolean(getActivePane()?.logScale),
+      onToggleLog: () => {
+        const p = getActivePane();
+        p.logScale = !p.logScale;
+        saveWorkspaceState(false);
+        syncTopToolbarToActivePane();
+        renderPane(state.activePaneIdx);
+        toast(p.logScale ? '로그(Log) 스케일 ON' : '일반 선형 스케일 ON');
+      }
     });
 
     // Bar Replay
@@ -1636,19 +1549,28 @@
       toast(next === 'light' ? '라이트 모드로 전환되었습니다.' : '다크 모드로 전환되었습니다.');
     });
 
-    // PNG Snapshot
+    // PNG Snapshot (Composites base chart + custom HTML5 Canvas drawings!)
     document.getElementById('btn-snapshot')?.addEventListener('click', () => {
       const p = getActivePane();
       if (!p.chart || !p.chart.takeScreenshot) {
-        toast('스냅샷은 Pro 엔진 차트에서 바로 저장할 수 있습니다.');
+        toast('차트 로딩 완료 후 스냅샷을 저장할 수 있습니다.');
         return;
       }
-      const canvas = p.chart.takeScreenshot();
+      const baseCanvas = p.chart.takeScreenshot();
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = baseCanvas.width;
+      outCanvas.height = baseCanvas.height;
+      const ctx = outCanvas.getContext('2d');
+      ctx.drawImage(baseCanvas, 0, 0);
+      const drawCanvas = document.querySelector(`#pane-main-${state.activePaneIdx} .qd-overlay-canvas`);
+      if (drawCanvas) {
+        ctx.drawImage(drawCanvas, 0, 0, outCanvas.width, outCanvas.height);
+      }
       const a = document.createElement('a');
       a.download = `${p.symbol}_${p.interval}_snapshot.png`;
-      a.href = canvas.toDataURL('image/png');
+      a.href = outCanvas.toDataURL('image/png');
       a.click();
-      toast('차트 PNG 스냅샷이 다운로드되었습니다.');
+      toast('차트 + 작도 PNG 스냅샷이 다운로드되었습니다.');
     });
 
     // Fullscreen & Mobile Watchlist
