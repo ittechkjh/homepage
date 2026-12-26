@@ -83,6 +83,16 @@ legalPages.forEach(lp => {
   });
 });
 
+// Add BTC QUANT PRO & TradingView Pro Terminal standalone sub-apps
+['quant/', 'quant/terminal'].forEach(qp => {
+  sitemapUrls.push({
+    loc: `https://crytopnl.com/${qp}`,
+    lastmod: today,
+    changefreq: 'daily',
+    priority: '0.9'
+  });
+});
+
 const calcRelatedHtml = `
     <section class="related-section-border mt-8 pt-6 border-t border-navy-800">
       <h3 class="related-title text-base font-bold text-white mb-4 flex items-center gap-2">

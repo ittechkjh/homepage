@@ -1,5 +1,5 @@
 ﻿// CrytoPnL Service Worker (PWA)
-const CACHE_NAME = 'crytopnl-cache-20261223_01';
+const CACHE_NAME = 'crytopnl-cache-20261226_01';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -42,6 +42,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' ||
       url.hostname.includes('upbit.com') ||
       url.hostname.includes('bithumb.com') ||
+      url.hostname.includes('binance.com') ||
+      url.hostname.includes('mempool.space') ||
+      url.hostname.includes('alternative.me') ||
+      url.hostname.includes('api.github.com') ||
       url.hostname.includes('coingecko.com') ||
       url.hostname.includes('googleapis.com') ||
       url.hostname.includes('firebaseio.com') ||

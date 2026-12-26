@@ -8734,6 +8734,10 @@ const ROUTE_SEO_MAP = {
   'yearend-tax': {
     title: "CrytoPnL – 2026 연말정산 모의계산기 & 13월의 월급 절세 시뮬레이터",
     desc: "2025·2026년 개정세법 완벽 반영! 근로소득공제, 신용카드·체크카드, 인적공제, IRP·연금저축, 의료비·교육비·월세액 세액공제 및 13월의 월급 환급액 정밀 모의계산"
+  },
+  'quant-pro': {
+    title: "CrytoPnL – BTC QUANT PRO 비트코인 매수·매도 타점 & 멀티차트 터미널",
+    desc: "실시간 바이낸스·업비트 시세, 기술적 분석 기법(EMA·RSI·SMC), Mempool 온체인 해시리본, 과거 프랙탈 상관관계 기반 비트코인 타점 및 멀티차트 백테스터"
   }
 };
 
@@ -8798,7 +8802,7 @@ function updateMobileSubNav(tabId) {
   const bar = document.getElementById('mobile-subnav-bar');
   const container = document.getElementById('mobile-subnav-chips');
 
-  const chartTabs = ['chart-forecast', 'market', 'patterns'];
+  const chartTabs = ['chart-forecast', 'quant-pro', 'market', 'patterns'];
   const communityTabs = ['forum', 'calendar', 'news', 'chat', 'guides'];
   const toolTabs = ['onchain', 'analyzer', 'calculators'];
   const policyTabs = ['policy', 'yearend-tax'];
@@ -8810,6 +8814,7 @@ function updateMobileSubNav(tabId) {
     activeCat = 'chart';
     subTabs = [
       { id: 'chart-forecast', name: 'AI 작도예측', icon: 'candlestick-chart', badge: 'NEW' },
+      { id: 'quant-pro', name: '퀀트 타점 PRO', icon: 'crosshair', badge: 'PRO' },
       { id: 'market', name: '실시간 시세', icon: 'trending-up' },
       { id: 'patterns', name: '패턴 스캐너', icon: 'scan' }
     ];
@@ -8899,8 +8904,73 @@ function updateMobileSubNav(tabId) {
 }
 window.updateMobileSubNav = updateMobileSubNav;
 
+function updateQuantProModeButtons(mode) {
+  const dashBtn = document.getElementById('btn-quant-mode-dashboard');
+  const termBtn = document.getElementById('btn-quant-mode-terminal');
+  const extLink = document.getElementById('quant-pro-open-ext');
+  const isTerm = (mode === 'terminal');
+
+  if (dashBtn) {
+    dashBtn.className = !isTerm
+      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-sm'
+      : 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-amber-500/40';
+  }
+  if (termBtn) {
+    termBtn.className = isTerm
+      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
+      : 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
+  }
+  if (extLink) {
+    extLink.setAttribute('href', isTerm ? '/quant/terminal' : '/quant/');
+  }
+}
+
+function initQuantProTab(targetMode) {
+  const frame = document.getElementById('quant-pro-frame');
+  if (!frame) return;
+  if (!frame._quantLoadBound) {
+    frame._quantLoadBound = true;
+    frame.addEventListener('load', () => {
+      try {
+        const path = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
+        if (path.includes('terminal')) {
+          updateQuantProModeButtons('terminal');
+        } else if (path.includes('quant')) {
+          updateQuantProModeButtons('dashboard');
+        }
+      } catch (e) {}
+    });
+  }
+  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal' : '/quant/';
+  const currentAttr = frame.getAttribute('src');
+  if (!currentAttr) {
+    frame.setAttribute('src', desiredSrc);
+    updateQuantProModeButtons(targetMode === 'terminal' ? 'terminal' : 'dashboard');
+  } else if (targetMode) {
+    switchQuantProMode(targetMode);
+  }
+}
+window.initQuantProTab = initQuantProTab;
+
+function switchQuantProMode(mode) {
+  const frame = document.getElementById('quant-pro-frame');
+  const nextSrc = (mode === 'terminal') ? '/quant/terminal' : '/quant/';
+  updateQuantProModeButtons(mode);
+  if (frame) {
+    let curPath = '';
+    try {
+      curPath = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
+    } catch (e) {}
+    const alreadyOnTarget = (mode === 'terminal') ? curPath.includes('terminal') : (curPath.endsWith('/quant/') || curPath.endsWith('/quant') || curPath.endsWith('/quant/index.html'));
+    if (!frame.getAttribute('src') || !alreadyOnTarget) {
+      frame.setAttribute('src', nextSrc);
+    }
+  }
+}
+window.switchQuantProMode = switchQuantProMode;
+
 function switchTab(tabId, updateHash = true) {
-  const tabs = ['chart-forecast', 'analyzer', 'market', 'forum', 'chat', 'news', 'calculators', 'yearend-tax', 'calendar', 'guides', 'admin', 'policy', 'onchain', 'patterns'];
+  const tabs = ['chart-forecast', 'quant-pro', 'analyzer', 'market', 'forum', 'chat', 'news', 'calculators', 'yearend-tax', 'calendar', 'guides', 'admin', 'policy', 'onchain', 'patterns'];
   if (!tabs.includes(tabId)) tabId = 'analyzer';
   window.currentActiveTabId = tabId;
 
@@ -8913,7 +8983,7 @@ function switchTab(tabId, updateHash = true) {
   const isCommunityTab = (tabId === 'forum' || tabId === 'chat' || tabId === 'guides');
 
   // Highlight parent category button based on active subtab
-  const chartTabs = ['chart-forecast', 'market', 'patterns'];
+  const chartTabs = ['chart-forecast', 'quant-pro', 'market', 'patterns'];
   const communityTabs = ['forum', 'chat', 'news', 'calendar', 'guides'];
   const toolTabs = ['onchain', 'analyzer', 'calculators'];
   const policyTabs = ['policy', 'yearend-tax'];
@@ -8953,6 +9023,8 @@ function switchTab(tabId, updateHash = true) {
         navBtn.classList.add('active');
         if (t === 'chart-forecast') {
           navBtn.classList.add('bg-cyan-500/20', 'border-cyan-400/50', 'text-cyan-300');
+        } else if (t === 'quant-pro') {
+          navBtn.classList.add('bg-amber-500/20', 'border-amber-400/50', 'text-amber-300');
         } else if (t === 'analyzer') {
           navBtn.classList.add('bg-cyan-500/10', 'border-cyan-500/30', 'text-cyan-400');
         } else if (t === 'forum') {
@@ -8992,7 +9064,7 @@ function switchTab(tabId, updateHash = true) {
         el.style.setProperty('display', 'none', 'important');
       }
       if (navBtn) {
-        navBtn.classList.remove('active', 'bg-cyan-500/10', 'border-cyan-500/30', 'text-cyan-400', 'text-cyan-300', 'bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-300', 'bg-amber-500/10', 'border-amber-500/30', 'text-amber-300', 'bg-teal-500/10', 'border-teal-500/30', 'text-teal-300', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-purple-500/20', 'border-purple-500/40', 'text-purple-300', 'bg-cyan-500/20', 'border-cyan-400/50', 'bg-emerald-500/20', 'border-emerald-400/50', 'bg-blue-500/10', 'border-blue-500/30', 'text-blue-300');
+        navBtn.classList.remove('active', 'bg-cyan-500/10', 'border-cyan-500/30', 'text-cyan-400', 'text-cyan-300', 'bg-indigo-500/10', 'border-indigo-500/30', 'text-indigo-300', 'bg-amber-500/10', 'border-amber-500/30', 'bg-amber-500/20', 'border-amber-400/50', 'text-amber-300', 'bg-teal-500/10', 'border-teal-500/30', 'text-teal-300', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-purple-500/20', 'border-purple-500/40', 'text-purple-300', 'bg-cyan-500/20', 'border-cyan-400/50', 'bg-emerald-500/20', 'border-emerald-400/50', 'bg-blue-500/10', 'border-blue-500/30', 'text-blue-300');
       }
       if (mNavBtn) {
         mNavBtn.classList.remove('text-purple-400', 'text-emerald-400', 'text-cyan-400', 'text-teal-400', 'font-bold');
@@ -9059,6 +9131,10 @@ function switchTab(tabId, updateHash = true) {
       if (typeof window.initChartForecastEngine === 'function') {
         window.initChartForecastEngine();
       }
+    }
+
+    if (tabId === 'quant-pro') {
+      initQuantProTab();
     }
 
     if (tabId === 'market') {
@@ -9203,6 +9279,11 @@ function handleRoute() {
     switchTab('calendar', false);
     if (parts[1] === 'month') {
       switchCalendarView('month');
+    }
+  } else if (tabId === 'quant-pro') {
+    switchTab('quant-pro', false);
+    if (parts[1] === 'terminal' || subParam === 'terminal') {
+      initQuantProTab('terminal');
     }
   } else {
     switchTab(tabId, false);
