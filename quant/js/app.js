@@ -654,7 +654,26 @@
     } catch (e) {}
   }
 
+  const upbitCandleCache = {};
+
+  function buildFallbackKrwCandles() {
+    const src = state.marketData?.activeCandles || [];
+    const mult = usdToKrw(1);
+    return src.map((c) => ({
+      time: c.time,
+      open: Math.round(c.open * mult),
+      high: Math.round(c.high * mult),
+      low: Math.round(c.low * mult),
+      close: Math.round(c.close * mult),
+      volume: c.volume
+    }));
+  }
+
   async function fetchUpbitBtcCandles(interval) {
+    const cached = upbitCandleCache[interval];
+    if (cached && Date.now() - cached.ts < 30000 && cached.data.length > 20) {
+      return cached.data;
+    }
     const epMap = {
       '15m': 'minutes/15',
       '1h': 'minutes/60',
@@ -663,11 +682,22 @@
       '1w': 'weeks'
     };
     const ep = epMap[interval] || 'days';
-    const resp = await fetch(`https://api.upbit.com/v1/candles/${ep}?market=KRW-BTC&count=200`);
-    if (!resp.ok) throw new Error(`Upbit HTTP ${resp.status}`);
+    const url = `https://api.upbit.com/v1/candles/${ep}?market=KRW-BTC&count=200`;
+
+    let resp = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        await new Promise((r) => setTimeout(r, attempt * 450));
+      }
+      resp = await fetch(url);
+      if (resp.ok) break;
+      if (resp.status !== 429 && resp.status < 500) break;
+    }
+    if (!resp || !resp.ok) throw new Error(`Upbit HTTP ${resp ? resp.status : 'ERR'}`);
+
     const raw = await resp.json();
     const seen = new Set();
-    return raw
+    const parsed = raw
       .slice()
       .reverse()
       .map((c) => ({
@@ -684,21 +714,36 @@
         return true;
       })
       .sort((x, y) => x.time - y.time);
+
+    if (parsed.length > 20) {
+      upbitCandleCache[interval] = { ts: Date.now(), data: parsed };
+    }
+    return parsed;
+  }
+
+  function syncExchangeTabButtons() {
+    document.querySelectorAll('#exchange-market-tabs [data-market]').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-market') === state.exchange);
+    });
   }
 
   async function switchExchangeMarket(market) {
     state.exchange = market;
-    document.querySelectorAll('#exchange-market-tabs [data-market]').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-market') === market);
-    });
+    syncExchangeTabButtons();
     if (market === 'UPBIT') {
       try {
         state.upbitCandles = await fetchUpbitBtcCandles(state.interval);
       } catch (e) {
-        showToast('업비트 KRW-BTC 캔들 조회 실패: 바이낸스 차트를 유지합니다.');
-        state.exchange = 'BINANCE';
+        const fallback = buildFallbackKrwCandles();
+        if (fallback.length > 20) {
+          state.upbitCandles = fallback;
+        } else {
+          showToast('업비트 KRW-BTC 데이터를 불러오지 못해 바이낸스 차트로 복귀합니다.');
+          state.exchange = 'BINANCE';
+        }
       }
     }
+    syncExchangeTabButtons();
     renderChart();
     postEmbedHeight();
   }
@@ -1069,7 +1114,11 @@
       });
 
       if (state.exchange === 'UPBIT') {
-        try { state.upbitCandles = await fetchUpbitBtcCandles(state.interval); } catch (e) {}
+        try {
+          state.upbitCandles = await fetchUpbitBtcCandles(state.interval);
+        } catch (e) {
+          state.upbitCandles = buildFallbackKrwCandles();
+        }
       }
       if (loadingBanner) loadingBanner.classList.add('hidden');
       renderHeader();
@@ -1103,7 +1152,7 @@
     document.querySelectorAll('#exchange-market-tabs [data-market]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mkt = btn.getAttribute('data-market');
-        if (mkt && mkt !== state.exchange) switchExchangeMarket(mkt);
+        if (mkt) switchExchangeMarket(mkt);
       });
     });
 

@@ -9,8 +9,7 @@ window.QuantDrawingEngine = (function () {
     {
       id: 'cursor_group',
       tools: [
-        { id: 'cursor', label: '선택 / 이동 (우클릭 삭제)', icon: 'mouse-pointer-2', pts: 0, desc: '작도 클릭 선택 · 드래그 이동 · 우클릭 즉시 삭제' },
-        { id: 'eraser', label: '지우개 (클릭 개별 삭제)', icon: 'eraser', pts: 0, desc: '지우고 싶은 선·도형을 클릭하여 즉시 삭제' }
+        { id: 'cursor', label: '선택 / 이동 (우클릭 삭제)', icon: 'mouse-pointer-2', pts: 0, desc: '작도 클릭 선택 · 드래그 이동 · 우클릭 즉시 삭제' }
       ]
     },
     {
@@ -63,6 +62,7 @@ window.QuantDrawingEngine = (function () {
       TOOL_MAP[t.id] = t;
     });
   });
+  TOOL_MAP.eraser = { id: 'eraser', label: '지우개 (클릭 개별 삭제)', icon: 'eraser', pts: 0, desc: '삭제할 선·도형 클릭' };
 
   function uid() {
     return 'd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -179,7 +179,10 @@ window.QuantDrawingEngine = (function () {
       activeGroupSel[g.id] = g.tools[0].id;
     });
 
+    let openGroupId = null;
+
     function closeAllFlyouts() {
+      openGroupId = null;
       document.querySelectorAll('.qd-flyout-menu').forEach((el) => el.remove());
     }
 
@@ -256,10 +259,12 @@ window.QuantDrawingEngine = (function () {
         const openFlyout = (rect) => {
           closeAllFlyouts();
           if (!groupObj || groupObj.tools.length <= 1) return;
+          openGroupId = gid;
           const menu = document.createElement('div');
           menu.className = 'qd-flyout-menu';
-          menu.style.top = `${Math.min(window.innerHeight - 260, Math.max(8, rect.top))}px`;
-          menu.style.left = `${rect.right + 6}px`;
+          const maxTop = Math.max(12, window.innerHeight - 290);
+          menu.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
+          menu.style.left = `${rect.right + 8}px`;
           menu.innerHTML = groupObj.tools
             .map((t) => {
               const act = controller.getState().activeTool === t.id;
@@ -278,6 +283,7 @@ window.QuantDrawingEngine = (function () {
           if (window.lucide) window.lucide.createIcons();
 
           menu.querySelectorAll('[data-flypick]').forEach((item) => {
+            item.addEventListener('mousedown', (ev) => ev.stopPropagation());
             item.addEventListener('click', (ev) => {
               ev.stopPropagation();
               const chosen = item.getAttribute('data-flypick');
@@ -290,15 +296,19 @@ window.QuantDrawingEngine = (function () {
 
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const rect = btn.getBoundingClientRect();
-          const clickedCaret = groupObj && groupObj.tools.length > 1 && e.clientX >= rect.right - 12 && e.clientY >= rect.bottom - 12;
-          const alreadyActive = controller.getState().activeTool === tid;
-          if (clickedCaret || (alreadyActive && groupObj && groupObj.tools.length > 1)) {
-            openFlyout(rect);
-          } else {
+          if (!groupObj || groupObj.tools.length <= 1) {
             closeAllFlyouts();
             controller.setTool(tid);
+            return;
           }
+          const wasOpen = openGroupId === gid;
+          if (wasOpen) {
+            closeAllFlyouts();
+            return;
+          }
+          controller.setTool(tid);
+          const freshBtn = toolbarEl.querySelector(`[data-group="${gid}"]`) || btn;
+          openFlyout(freshBtn.getBoundingClientRect());
         });
 
         btn.addEventListener('contextmenu', (e) => {
@@ -464,7 +474,7 @@ window.QuantDrawingEngine = (function () {
         return diffs.length > 0 ? Math.min(...diffs) : 86400;
       }
 
-      function xyToPoint(x, y) {
+      function xyToPoint(x, y, skipMagnet = false) {
         const candles = getCandles() || [];
         const dt = getAvgInterval(candles);
         let price = series.coordinateToPrice(y);
@@ -476,7 +486,7 @@ window.QuantDrawingEngine = (function () {
           const idx = Math.round(logical);
           if (idx >= 0 && idx < candles.length) {
             time = candles[idx].time;
-            if (state.magnet) {
+            if (state.magnet && !skipMagnet) {
               const c = candles[idx];
               const candidates = [c.open, c.high, c.low, c.close];
               let best = c.close;
@@ -1160,11 +1170,12 @@ window.QuantDrawingEngine = (function () {
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
 
+      let draftDownXY = null;
+
       // Mouse Interaction (Capture phase on outerEl so our handler runs BEFORE Lightweight Charts!)
       function onMouseDown(e) {
         if (e.button !== 0) return;
         if (e.target && e.target.closest && e.target.closest('.qd-floating-stylebar')) return;
-        try { window.focus(); } catch (err) {}
 
         const { x, y } = getLocalMouse(e);
         if (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight) return;
@@ -1292,8 +1303,10 @@ window.QuantDrawingEngine = (function () {
         // Multi-Point Tools (2-point, 3-point, 4-point, 6-point)
         if (!draft || draft.type !== toolDef.id) {
           draft = { id: uid(), type: toolDef.id, color: defCol, width: 2, dash: false, points: [pt] };
+          draftDownXY = { x, y };
         } else {
           draft.points.push(pt);
+          draftDownXY = null;
         }
 
         if (draft.points.length >= toolDef.pts) {
@@ -1301,6 +1314,7 @@ window.QuantDrawingEngine = (function () {
           store.objects.push(draft);
           selectedId = draft.id;
           draft = null;
+          draftDownXY = null;
           saveNow(`${toolDef.label} 작도 완료`);
           if (!state.stayInDrawingMode) {
             state.activeTool = 'cursor';
@@ -1313,7 +1327,8 @@ window.QuantDrawingEngine = (function () {
 
       function onMouseMove(e) {
         const { x, y } = getLocalMouse(e);
-        cursorPt = xyToPoint(x, y);
+        if (!dragState && (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight)) return;
+        cursorPt = xyToPoint(x, y, dragState && dragState.mode === 'move');
 
         if (dragState) {
           e.stopPropagation();
@@ -1336,7 +1351,7 @@ window.QuantDrawingEngine = (function () {
             const moved = dragState.origPoints.map((op) => {
               const oxy = pointToXY(op);
               if (!oxy) return op;
-              return xyToPoint(oxy.x + dx, oxy.y + dy);
+              return xyToPoint(oxy.x + dx, oxy.y + dy, true);
             });
             dragState.obj.points = moved;
           }
@@ -1358,7 +1373,7 @@ window.QuantDrawingEngine = (function () {
         }
       }
 
-      function onMouseUp() {
+      function onMouseUp(e) {
         if (dragState) {
           const finishBrush = dragState.mode === 'brush';
           dragState = null;
@@ -1369,6 +1384,33 @@ window.QuantDrawingEngine = (function () {
           }
           updateFloatingStyleBar();
           requestDraw();
+          return;
+        }
+
+        // Support Click-Drag-Release for 2-point tools (e.g. drag a box, trendline, fib, ruler in one motion!)
+        if (draft && draftDownXY && e) {
+          const toolDef = TOOL_MAP[draft.type];
+          const { x, y } = getLocalMouse(e);
+          if (toolDef && toolDef.pts === 2 && draft.points.length === 1 && Math.hypot(x - draftDownXY.x, y - draftDownXY.y) >= 14) {
+            const pt2 = xyToPoint(x, y);
+            draft.points.push(pt2);
+            const store = getStore();
+            if (!store.objects) store.objects = [];
+            pushUndo();
+            store.objects.push(draft);
+            selectedId = draft.id;
+            draft = null;
+            draftDownXY = null;
+            saveNow(`${toolDef.label} 작도 완료`);
+            if (!state.stayInDrawingMode) {
+              state.activeTool = 'cursor';
+              notifyUi();
+            }
+            updateFloatingStyleBar();
+            requestDraw();
+            return;
+          }
+          draftDownXY = null;
         }
       }
 
@@ -1415,7 +1457,7 @@ window.QuantDrawingEngine = (function () {
       }
 
       outerEl.addEventListener('mousedown', onMouseDown, true);
-      outerEl.addEventListener('mousemove', onMouseMove, true);
+      window.addEventListener('mousemove', onMouseMove, true);
       outerEl.addEventListener('contextmenu', onContextMenu, true);
       window.addEventListener('mouseup', onMouseUp);
       outerEl.addEventListener('dblclick', onDblClick, true);
@@ -1483,7 +1525,7 @@ window.QuantDrawingEngine = (function () {
         },
         destroy() {
           outerEl.removeEventListener('mousedown', onMouseDown, true);
-          outerEl.removeEventListener('mousemove', onMouseMove, true);
+          window.removeEventListener('mousemove', onMouseMove, true);
           outerEl.removeEventListener('contextmenu', onContextMenu, true);
           window.removeEventListener('mouseup', onMouseUp);
           outerEl.removeEventListener('dblclick', onDblClick, true);

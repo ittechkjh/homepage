@@ -497,8 +497,15 @@
       };
       const ep = epMap[interval] || 'days';
       const cnt = Math.min(200, limit);
-      const resp = await fetch(`https://api.upbit.com/v1/candles/${ep}?market=${encodeURIComponent(symbol)}&count=${cnt}`);
-      if (!resp.ok) throw new Error(`Upbit HTTP ${resp.status}`);
+      const uUrl = `https://api.upbit.com/v1/candles/${ep}?market=${encodeURIComponent(symbol)}&count=${cnt}`;
+      let resp = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, attempt * 450));
+        resp = await fetch(uUrl);
+        if (resp.ok) break;
+        if (resp.status !== 429 && resp.status < 500) break;
+      }
+      if (!resp || !resp.ok) throw new Error(`Upbit HTTP ${resp ? resp.status : 'ERR'}`);
       const raw = await resp.json();
       const seen = new Set();
       return raw
