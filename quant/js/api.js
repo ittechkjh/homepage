@@ -46,6 +46,7 @@ window.BTCApi = (function () {
       oiRes,
       lsRes,
       upbitRes,
+      bithumbRes,
       diffRes,
       feesRes,
       hashRes,
@@ -60,6 +61,7 @@ window.BTCApi = (function () {
       fetchJson('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),
       fetchJson('https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1d&limit=5'),
       fetchJson('https://api.upbit.com/v1/ticker?markets=KRW-BTC,KRW-USDT'),
+      fetchJson('https://api.bithumb.com/public/ticker/ALL_KRW'),
       fetchJson('https://mempool.space/api/v1/difficulty-adjustment'),
       fetchJson('https://mempool.space/api/v1/fees/recommended'),
       fetchJson('https://mempool.space/api/v1/mining/hashrate/1y'),
@@ -87,7 +89,7 @@ window.BTCApi = (function () {
       quoteVolume: parseFloat(tickerRaw.quoteVolume) || 0
     };
 
-    // Upbit KRW & Kimchi Premium
+    // Upbit / Bithumb KRW & Kimchi Premium (Seamless 429 fallback)
     let krwPrice = 0;
     let usdtKrw = 1380;
     let kimchiPremium = 0;
@@ -96,10 +98,15 @@ window.BTCApi = (function () {
       const usdtRow = upbitRes.value.find((r) => r.market === 'KRW-USDT');
       if (btcRow) krwPrice = Number(btcRow.trade_price) || 0;
       if (usdtRow) usdtKrw = Number(usdtRow.trade_price) || 1380;
-      if (krwPrice > 0 && lastPrice > 0 && usdtKrw > 0) {
-        const impliedGlobalKrw = lastPrice * usdtKrw;
-        kimchiPremium = ((krwPrice - impliedGlobalKrw) / impliedGlobalKrw) * 100;
-      }
+    }
+    if ((!krwPrice || usdtKrw === 1380) && bithumbRes.status === 'fulfilled' && bithumbRes.value?.data) {
+      const bd = bithumbRes.value.data;
+      if (!krwPrice && bd.BTC?.closing_price) krwPrice = Number(bd.BTC.closing_price) || 0;
+      if (bd.USDT?.closing_price) usdtKrw = Number(bd.USDT.closing_price) || usdtKrw;
+    }
+    if (krwPrice > 0 && lastPrice > 0 && usdtKrw > 0) {
+      const impliedGlobalKrw = lastPrice * usdtKrw;
+      kimchiPremium = ((krwPrice - impliedGlobalKrw) / impliedGlobalKrw) * 100;
     }
 
     // Binance Futures Derivatives

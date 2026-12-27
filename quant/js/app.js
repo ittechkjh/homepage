@@ -466,12 +466,16 @@
 
     if (candles.length > 0) updateOhlcvHud(candles[candles.length - 1]);
 
+    state.isHoveringCrosshair = false;
     // Live Crosshair OHLCV HUD
     chart.subscribeCrosshairMove((param) => {
       if (!param || !param.time) {
-        if (candles.length > 0) updateOhlcvHud(candles[candles.length - 1]);
+        state.isHoveringCrosshair = false;
+        const curList = state.exchange === 'UPBIT' && Array.isArray(state.upbitCandles) && state.upbitCandles.length > 0 ? state.upbitCandles : candles;
+        if (curList.length > 0) updateOhlcvHud(curList[curList.length - 1]);
         return;
       }
+      state.isHoveringCrosshair = true;
       const bar = param.seriesData.get(candleSeries);
       if (bar) updateOhlcvHud(bar);
     });
@@ -594,7 +598,9 @@
     }
 
     chart.timeScale().fitContent();
+    chart.timeScale().subscribeVisibleLogicalRangeChange(updateMainCandleTimer);
     renderSubPane(candles, a);
+    setTimeout(updateMainCandleTimer, 50);
 
     // Attach Interactive HTML5 Canvas Drawing Overlay
     const exKey = isKrw ? 'UPBIT' : 'BINANCE';
@@ -620,8 +626,87 @@
       if (state.subChart && subWrap && subWrap.clientWidth > 0) {
         state.subChart.applyOptions({ width: subWrap.clientWidth, height: subWrap.clientHeight });
       }
+      updateMainCandleTimer();
     });
     state.resizeObserver.observe(container);
+  }
+
+  function getIntervalSeconds(interval) {
+    const map = { '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
+    return map[interval] || 86400;
+  }
+
+  function getCandleBucketTime(nowSec, interval) {
+    const sec = getIntervalSeconds(interval);
+    if (interval === '1w') return Math.floor((nowSec - 345600) / 604800) * 604800 + 345600;
+    return Math.floor(nowSec / sec) * sec;
+  }
+
+  function formatCandleRemaining(interval) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const dur = getIntervalSeconds(interval);
+    const start = getCandleBucketTime(nowSec, interval);
+    const rem = Math.max(0, start + dur - nowSec);
+    const d = Math.floor(rem / 86400);
+    const h = Math.floor((rem % 86400) / 3600);
+    const m = Math.floor((rem % 3600) / 60);
+    const s = rem % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (d > 0) return `${d}d ${pad(h)}:${pad(m)}`;
+    if (dur > 3600) return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    return `${pad(m)}:${pad(s)}`;
+  }
+
+  function updateMainCandleTimer() {
+    const timerEl = document.getElementById('main-candle-timer');
+    const container = document.getElementById('tv-chart-container');
+    if (!timerEl || !container || !state.candleSeries || !state.marketData) {
+      timerEl?.classList.add('hidden');
+      return;
+    }
+    const isKrw = state.exchange === 'UPBIT' && Array.isArray(state.upbitCandles) && state.upbitCandles.length > 0;
+    const list = isKrw ? state.upbitCandles : state.marketData.activeCandles;
+    const last = list && list[list.length - 1];
+    if (!last) {
+      timerEl.classList.add('hidden');
+      return;
+    }
+    const y = state.candleSeries.priceToCoordinate(last.close);
+    if (y === null || isNaN(y)) {
+      timerEl.classList.add('hidden');
+      return;
+    }
+    timerEl.textContent = formatCandleRemaining(state.interval);
+    timerEl.style.backgroundColor = last.close >= last.open ? '#10b981' : '#f43f5e';
+    const maxTop = Math.max(20, container.clientHeight - 42);
+    timerEl.style.top = `${Math.min(maxTop, Math.max(16, Math.round(y + 10)))}px`;
+    timerEl.classList.remove('hidden');
+  }
+
+  function applyLiveKrwBtcTick(krwPrice) {
+    if (!krwPrice || isNaN(krwPrice)) return;
+    const krwEl = document.getElementById('hdr-btc-krw');
+    if (krwEl) krwEl.textContent = fmtKrw(krwPrice);
+    if (state.marketData?.derivatives) state.marketData.derivatives.krwPrice = krwPrice;
+
+    if (state.exchange === 'UPBIT' && state.candleSeries && Array.isArray(state.upbitCandles) && state.upbitCandles.length > 0) {
+      const last = state.upbitCandles[state.upbitCandles.length - 1];
+      const nowSec = Math.floor(Date.now() / 1000);
+      const bucket = getCandleBucketTime(nowSec, state.interval);
+      if (bucket > last.time) {
+        const nextBar = { time: bucket, open: krwPrice, high: krwPrice, low: krwPrice, close: krwPrice, volume: 0 };
+        state.upbitCandles.push(nextBar);
+        state.candleSeries.update(nextBar);
+        if (!state.isHoveringCrosshair) updateOhlcvHud(nextBar);
+      } else {
+        last.close = krwPrice;
+        last.high = Math.max(last.high, krwPrice);
+        last.low = Math.min(last.low, krwPrice);
+        state.candleSeries.update({ time: last.time, open: last.open, high: last.high, low: last.low, close: last.close });
+        if (!state.isHoveringCrosshair) updateOhlcvHud(last);
+      }
+      updateMainCandleTimer();
+    }
   }
 
   function connectBinanceWebSocket() {
@@ -629,6 +714,12 @@
       try { state.ws.close(); } catch (e) {}
       state.ws = null;
     }
+    if (state.upbitWs) {
+      try { state.upbitWs.close(); } catch (e) {}
+      state.upbitWs = null;
+    }
+
+    // 1. Live Binance BTCUSDT Kline WebSocket
     try {
       const ws = new WebSocket(`wss://stream.binance.com:9443/ws/btcusdt@kline_${state.interval}`);
       state.ws = ws;
@@ -642,13 +733,42 @@
             open: parseFloat(k.o),
             high: parseFloat(k.h),
             low: parseFloat(k.l),
-            close: parseFloat(k.c)
+            close: parseFloat(k.c),
+            volume: parseFloat(k.v)
           };
+          if (state.marketData?.activeCandles?.length > 0) {
+            const arr = state.marketData.activeCandles;
+            const last = arr[arr.length - 1];
+            if (bar.time > last.time) arr.push(bar);
+            else if (bar.time === last.time) Object.assign(last, bar);
+          }
           if (state.exchange === 'BINANCE' && state.candleSeries) {
             state.candleSeries.update(bar);
+            if (!state.isHoveringCrosshair) updateOhlcvHud(bar);
+            updateMainCandleTimer();
           }
           const usdEl = document.getElementById('hdr-btc-usd');
           if (usdEl) usdEl.textContent = fmtUsd(bar.close, 1);
+        } catch (e) {}
+      };
+    } catch (e) {}
+
+    // 2. Live Upbit KRW-BTC WebSocket
+    try {
+      const uws = new WebSocket('wss://api.upbit.com/websocket/v1');
+      state.upbitWs = uws;
+      uws.onopen = () => {
+        try {
+          uws.send(JSON.stringify([{ ticket: 'crytopnl-btc-live' }, { type: 'ticker', codes: ['KRW-BTC'] }]));
+        } catch (e) {}
+      };
+      uws.onmessage = async (evt) => {
+        try {
+          const txt = typeof evt.data === 'string' ? evt.data : await evt.data.text();
+          const d = JSON.parse(txt);
+          if (d && d.code === 'KRW-BTC' && d.trade_price) {
+            applyLiveKrwBtcTick(Number(d.trade_price));
+          }
         } catch (e) {}
       };
     } catch (e) {}
@@ -682,43 +802,75 @@
       '1w': 'weeks'
     };
     const ep = epMap[interval] || 'days';
-    const url = `https://api.upbit.com/v1/candles/${ep}?market=KRW-BTC&count=200`;
 
-    let resp = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) {
-        await new Promise((r) => setTimeout(r, attempt * 450));
+    // 1. Try Upbit REST
+    try {
+      const resp = await fetch(`https://api.upbit.com/v1/candles/${ep}?market=KRW-BTC&count=200`);
+      if (resp.ok) {
+        const raw = await resp.json();
+        const seen = new Set();
+        const parsed = raw
+          .slice()
+          .reverse()
+          .map((c) => ({
+            time: Math.floor(new Date(c.candle_date_time_utc + 'Z').getTime() / 1000),
+            open: Number(c.opening_price),
+            high: Number(c.high_price),
+            low: Number(c.low_price),
+            close: Number(c.trade_price),
+            volume: Number(c.candle_acc_trade_volume)
+          }))
+          .filter((b) => {
+            if (!b.time || seen.has(b.time)) return false;
+            seen.add(b.time);
+            return true;
+          })
+          .sort((x, y) => x.time - y.time);
+        if (parsed.length > 20) {
+          upbitCandleCache[interval] = { ts: Date.now(), data: parsed };
+          return parsed;
+        }
       }
-      resp = await fetch(url);
-      if (resp.ok) break;
-      if (resp.status !== 429 && resp.status < 500) break;
-    }
-    if (!resp || !resp.ok) throw new Error(`Upbit HTTP ${resp ? resp.status : 'ERR'}`);
+    } catch (e) {}
 
-    const raw = await resp.json();
-    const seen = new Set();
-    const parsed = raw
-      .slice()
-      .reverse()
-      .map((c) => ({
-        time: Math.floor(new Date(c.candle_date_time_utc + 'Z').getTime() / 1000),
-        open: Number(c.opening_price),
-        high: Number(c.high_price),
-        low: Number(c.low_price),
-        close: Number(c.trade_price),
-        volume: Number(c.candle_acc_trade_volume)
-      }))
-      .filter((b) => {
-        if (!b.time || seen.has(b.time)) return false;
-        seen.add(b.time);
-        return true;
-      })
-      .sort((x, y) => x.time - y.time);
-
-    if (parsed.length > 20) {
-      upbitCandleCache[interval] = { ts: Date.now(), data: parsed };
+    // 2. Native Korean Won Candles via Bithumb Public Candlestick API (CORS *, immune to Upbit 429)
+    const bMap = {
+      '15m': { ep: '5m', bucket: 900 },
+      '1h': { ep: '1h', bucket: 3600 },
+      '4h': { ep: '1h', bucket: 14400 },
+      '1d': { ep: '24h', bucket: 86400 },
+      '1w': { ep: '24h', bucket: 604800 }
+    };
+    const cfg = bMap[interval] || bMap['1d'];
+    const bResp = await fetch(`https://api.bithumb.com/public/candlestick/BTC_KRW/${cfg.ep}`);
+    if (bResp.ok) {
+      const bJson = await bResp.json();
+      if (bJson && bJson.status === '0000' && Array.isArray(bJson.data)) {
+        const bucketMap = new Map();
+        bJson.data.slice(-1600).forEach((row) => {
+          const sec = Math.floor(Number(row[0]) / 1000);
+          if (!sec) return;
+          const bTime = interval === '1w' ? getCandleBucketTime(sec, '1w') : Math.floor(sec / cfg.bucket) * cfg.bucket;
+          const o = parseFloat(row[1]), c = parseFloat(row[2]), h = parseFloat(row[3]), l = parseFloat(row[4]), v = parseFloat(row[5]) || 0;
+          if (!bucketMap.has(bTime)) {
+            bucketMap.set(bTime, { time: bTime, open: o, high: h, low: l, close: c, volume: v });
+          } else {
+            const cur = bucketMap.get(bTime);
+            cur.high = Math.max(cur.high, h);
+            cur.low = Math.min(cur.low, l);
+            cur.close = c;
+            cur.volume += v;
+          }
+        });
+        const out = Array.from(bucketMap.values()).sort((a, b) => a.time - b.time).slice(-200);
+        if (out.length > 20) {
+          upbitCandleCache[interval] = { ts: Date.now(), data: out };
+          return out;
+        }
+      }
     }
-    return parsed;
+
+    throw new Error('KRW-BTC candle fetch fallback triggered');
   }
 
   function syncExchangeTabButtons() {
@@ -1241,6 +1393,20 @@
       const bodyRo = new ResizeObserver(() => postEmbedHeight());
       bodyRo.observe(document.body);
     }
+
+    // 1초 단위 봉 마감 카운트다운 및 원화 실시간 시세 펄스
+    setInterval(updateMainCandleTimer, 1000);
+    setInterval(async () => {
+      if (state.exchange !== 'UPBIT') return;
+      try {
+        const r = await fetch('https://api.bithumb.com/public/ticker/BTC_KRW');
+        if (r.ok) {
+          const j = await r.json();
+          const p = Number(j?.data?.closing_price);
+          if (p > 0) applyLiveKrwBtcTick(p);
+        }
+      } catch (e) {}
+    }, 3000);
 
     // 45초마다 실시간 시세 및 타점 자동 동기화
     setInterval(() => refreshAll(true), 45000);

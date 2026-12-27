@@ -30,7 +30,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/quant/css/style.css?v=20261227_01">
+  <link rel="stylesheet" href="/quant/css/style.css?v=20261227_02">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -278,6 +278,8 @@
             </div>
             <!-- Active Drawing Hint Pill -->
             <div id="draw-hint-pill" class="hidden pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-[11px] font-extrabold text-cyan-200"></div>
+            <!-- Right Price Axis Remaining Candle Countdown Badge -->
+            <div id="main-candle-timer" class="qd-candle-timer hidden"></div>
 
             <div id="tv-chart-container" class="w-full h-[380px] sm:h-[440px]"></div>
           </div>
@@ -462,9 +464,9 @@
 
   <div id="app-toast" class="toast-pill"></div>
 
-  <script src="/quant/js/indicators.js?v=20261227_01"></script>
-  <script src="/quant/js/api.js?v=20261227_01"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261227_01"></script>
-  <script src="/quant/js/app.js?v=20261227_01"></script>
+  <script src="/quant/js/indicators.js?v=20261227_02"></script>
+  <script src="/quant/js/api.js?v=20261227_02"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261227_02"></script>
+  <script src="/quant/js/app.js?v=20261227_02"></script>
 </body>
 </html>

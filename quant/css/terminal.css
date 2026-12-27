@@ -592,3 +592,26 @@ html.light-theme .qd-hint-pill {
   border-color: #0891b2;
   color: #0e7490;
 }
+
+.qd-candle-timer.hidden {
+  display: none !important;
+}
+
+.qd-candle-timer {
+  position: absolute;
+  right: 2px;
+  z-index: 14;
+  pointer-events: none;
+  min-width: 54px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  color: #ffffff;
+  background: #10b981;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
