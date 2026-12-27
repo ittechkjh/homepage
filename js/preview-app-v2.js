@@ -387,6 +387,12 @@ function updateAuthUI() {
 
   updateAdminNavVisibility();
   if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+  try {
+    const qFrame = document.getElementById('quant-pro-frame');
+    if (qFrame && qFrame.contentWindow) {
+      qFrame.contentWindow.postMessage({ type: 'CRYTOPNL_AUTH_CHANGED' }, '*');
+    }
+  } catch (e) {}
 }
 window.updateAuthUI = updateAuthUI;
 

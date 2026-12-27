@@ -116,15 +116,19 @@
 
     <div class="flex-1"></div>
 
-    <!-- Right Utilities: Cloud Sync, Backup, Snapshot, Fullscreen, Mobile Watchlist -->
-    <button id="btn-github-sync" type="button" class="tv-btn text-cyan-400" title="클라우드 동기화 (PC·모바일 연동)">
-      <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-      <span id="gh-sync-label" class="hidden xl:inline text-[11px]">동기화</span>
+    <!-- Right Utilities: Account Badge, Cloud Sync, Backup, Snapshot, Fullscreen, Mobile Watchlist -->
+    <div id="account-sync-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded bg-[#2a2e39]/60 border border-[#2a2e39] text-[11px] font-bold text-slate-300" title="현재 로그인 계정 기준 자동 분리 저장">
+      <i data-lucide="user-check" class="w-3.5 h-3.5 text-cyan-400"></i>
+      <span id="account-sync-text">비회원 (로컬)</span>
+    </div>
+
+    <button id="btn-save-workspace" type="button" class="tv-btn text-emerald-400" title="현재 로그인 계정에 차트 작도·레이아웃·관심종목 즉시 저장">
+      <i data-lucide="save" class="w-3.5 h-3.5"></i>
+      <span id="btn-save-label" class="hidden xl:inline text-[11px]">저장됨</span>
     </button>
 
-    <button id="btn-save-workspace" type="button" class="tv-btn text-emerald-400" title="현재 차트 작도·레이아웃·관심종목 즉시 저장">
-      <i data-lucide="save" class="w-3.5 h-3.5"></i>
-      <span class="hidden xl:inline text-[11px]">저장됨</span>
+    <button id="btn-github-sync" type="button" class="tv-btn text-cyan-400" title="외부 GitHub 백업 연동 (선택)">
+      <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
     </button>
 
     <button id="btn-export-backup" type="button" class="tv-btn" title="설정·관심종목·차트 작도 JSON 파일로 백업">
@@ -251,13 +255,14 @@
 
       <!-- Watchlist Panel -->
       <div id="panel-watchlist" class="flex-1 flex flex-col min-h-0">
-        <div class="p-2 border-b border-[#2a2e39] flex items-center gap-1.5">
-          <div class="flex items-center gap-1 flex-1" id="wl-filter-tabs">
-            <button type="button" data-wlf="all" class="px-2 py-1 rounded text-[11px] font-bold bg-cyan-500/20 text-cyan-400">전체</button>
-            <button type="button" data-wlf="binance" class="px-2 py-1 rounded text-[11px] font-bold text-slate-400 hover:text-white">바이낸스</button>
-            <button type="button" data-wlf="upbit" class="px-2 py-1 rounded text-[11px] font-bold text-slate-400 hover:text-white">업비트</button>
+        <div class="p-2 border-b border-[#2a2e39] flex items-center gap-1">
+          <div class="flex items-center gap-0.5 flex-1 min-w-0" id="wl-filter-tabs">
+            <button type="button" data-wlf="all" class="px-1.5 py-1 rounded text-[11px] font-bold bg-cyan-500/20 text-cyan-400 whitespace-nowrap">전체</button>
+            <button type="button" data-wlf="binance" class="px-1.5 py-1 rounded text-[11px] font-bold text-slate-400 hover:text-white whitespace-nowrap">바이낸스</button>
+            <button type="button" data-wlf="upbit" class="px-1.5 py-1 rounded text-[11px] font-bold text-slate-400 hover:text-white whitespace-nowrap">업비트</button>
+            <button type="button" data-wlf="stock" class="px-1.5 py-1 rounded text-[11px] font-bold text-slate-400 hover:text-white whitespace-nowrap">주식</button>
           </div>
-          <button id="btn-add-symbol-wl" type="button" class="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold flex items-center gap-0.5">
+          <button id="btn-add-symbol-wl" type="button" class="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold flex items-center gap-0.5 flex-shrink-0 whitespace-nowrap">
             <i data-lucide="plus" class="w-3 h-3"></i>
             <span>추가</span>
           </button>
@@ -301,37 +306,47 @@
        3. MODALS: COIN SEARCH (BINANCE / UPBIT), INDICATORS, ALERTS
        ======================================================================== -->
 
-  <!-- Modal 1: Add / Search Binance & Upbit Coin -->
+  <!-- Modal 1: Add / Search Crypto (Binance & Upbit) + Stocks (KRX & US) -->
   <div id="modal-symbol" class="hidden fixed inset-0 z-50 tv-modal-overlay flex items-center justify-center p-4">
     <div class="bg-[#1e222d] border border-[#2a2e39] rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between">
-        <h3 class="text-sm font-black text-white">바이낸스 · 업비트 코인 검색 및 추가</h3>
+        <h3 class="text-sm font-black text-white">코인 (바이낸스·업비트) &amp; 주식 (국내·미국) 검색 및 추가</h3>
         <button type="button" data-close="modal-symbol" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="p-4 space-y-4">
+      <div class="p-4 space-y-3.5">
         <form id="form-add-custom-symbol" class="space-y-2.5">
-          <div class="grid grid-cols-3 gap-2">
-            <select id="custom-sym-type" class="px-2.5 py-2 rounded-lg bg-[#131722] border border-[#2a2e39] text-xs font-bold text-white">
-              <option value="binance">바이낸스 (USDT)</option>
-              <option value="upbit">업비트 (KRW 원화)</option>
+          <div class="grid grid-cols-12 gap-2">
+            <select id="custom-sym-type" class="col-span-5 px-2.5 py-2 rounded-lg bg-[#131722] border border-[#2a2e39] text-xs font-bold text-white">
+              <option value="binance">바이낸스 코인 (USDT)</option>
+              <option value="upbit">업비트 코인 (KRW)</option>
+              <option value="kr_stock">한국 주식 (코스피·코스닥)</option>
+              <option value="us_stock">미국 주식·ETF (NASDAQ·NYSE)</option>
             </select>
-            <input id="custom-sym-code" type="text" required placeholder="예: BTC, XRP, SOL, ADA, POL"
-              class="col-span-2 px-3 py-2 rounded-lg bg-[#131722] border border-[#2a2e39] font-mono-num text-xs font-bold text-white uppercase focus:outline-none focus:border-cyan-500">
+            <input id="custom-sym-code" type="text" required autocomplete="off" placeholder="예: BTC, POL, 삼성전자, 005930, NVDA, TSLA"
+              class="col-span-7 px-3 py-2 rounded-lg bg-[#131722] border border-[#2a2e39] font-mono-num text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
           </div>
+          <div id="stock-live-suggest" class="hidden rounded-lg bg-[#131722] border border-[#2a2e39] divide-y divide-[#2a2e39]/60 max-h-40 overflow-y-auto"></div>
           <div class="flex gap-2">
-            <input id="custom-sym-name" type="text" placeholder="표시 이름 (선택, 예: 리플, 에이다, 폴리곤)"
+            <input id="custom-sym-name" type="text" placeholder="표시 이름 (선택, 비워두면 종목명 자동 입력)"
               class="flex-1 px-3 py-2 rounded-lg bg-[#131722] border border-[#2a2e39] text-xs text-white focus:outline-none focus:border-cyan-500">
             <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold whitespace-nowrap">
-              코인 추가 &amp; 열기
+              종목 추가 &amp; 열기
             </button>
           </div>
-          <p class="text-[11px] text-[#787b86]">
-            • 코인 티커만 입력하면 거래소 형식에 맞춰 자동 연동됩니다 (바이낸스 <code>SOLUSDT</code> / 업비트 <code>KRW-SOL</code>).
+          <p class="text-[11px] text-[#787b86] leading-relaxed">
+            • 코인 티커(<code>BTC</code>, <code>POL</code>), 국내 주식명·종목코드(<code>삼성전자</code>, <code>005930</code>), 미국 주식·ETF(<code>NVDA</code>, <code>TSLA</code>, <code>QQQ</code>) 모두 지원합니다.
           </p>
         </form>
 
         <div class="border-t border-[#2a2e39] pt-3">
-          <div class="text-[11px] font-extrabold text-[#787b86] mb-2">인기 바이낸스(USDT) · 업비트(KRW) 코인 빠른 선택</div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold text-[#787b86]">인기 코인 · 국내주식 · 미국주식 빠른 선택</span>
+            <div id="quick-sym-cat-tabs" class="flex items-center gap-1 text-[10px] font-bold">
+              <button type="button" data-qcat="all" class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400">전체</button>
+              <button type="button" data-qcat="stock" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-white">주식</button>
+              <button type="button" data-qcat="coin" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-white">코인</button>
+            </div>
+          </div>
           <div id="quick-symbol-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-52 overflow-y-auto"></div>
         </div>
       </div>
@@ -444,9 +459,9 @@
 
   <div id="tv-toast" class="tv-toast"></div>
 
-  <script src="/quant/js/indicators.js?v=20261227_02"></script>
-  <script src="/quant/js/terminal-engine.js?v=20261227_02"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261227_02"></script>
-  <script src="/quant/js/terminal.js?v=20261227_02"></script>
+  <script src="/quant/js/indicators.js?v=20261227_03"></script>
+  <script src="/quant/js/terminal-engine.js?v=20261227_03"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261227_03"></script>
+  <script src="/quant/js/terminal.js?v=20261227_03"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 ﻿// CrytoPnL Service Worker (PWA)
-const CACHE_NAME = 'crytopnl-cache-20261227_02';
+const CACHE_NAME = 'crytopnl-cache-20261227_03';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -40,9 +40,12 @@ self.addEventListener('fetch', (event) => {
 
   // 1. Always bypass cache for non-GET requests or dynamic APIs / Analytics / AdSense
   if (req.method !== 'GET' ||
+      url.pathname.startsWith('/api/') ||
       url.hostname.includes('upbit.com') ||
       url.hostname.includes('bithumb.com') ||
       url.hostname.includes('binance.com') ||
+      url.hostname.includes('eastmoney.com') ||
+      url.hostname.includes('gtimg.cn') ||
       url.hostname.includes('mempool.space') ||
       url.hostname.includes('alternative.me') ||
       url.hostname.includes('api.github.com') ||

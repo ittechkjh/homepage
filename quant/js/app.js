@@ -58,7 +58,53 @@
     };
   }
 
+  const FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/user_quant_workspaces';
+  const FIRESTORE_KEY = 'AIzaSyBeitTmyXj2MNAyCETk1FkD2h9mIDA8Z2Y';
+  const LEGACY_QUANT_DRAWINGS = 'crytopnl_quant_drawings_v1';
+  const LEGACY_QUANT_MIGRATED = 'crytopnl_quant_drawings_migrated_v2';
+
+  function getCurrentAccount() {
+    try {
+      const isSessionAdmin =
+        sessionStorage.getItem('crytopnl_admin_authenticated') === '1' ||
+        sessionStorage.getItem('coinhub_admin_authenticated') === '1';
+      const raw = localStorage.getItem('crytopnl_user') || localStorage.getItem('coinhub_user');
+      if (raw) {
+        const user = JSON.parse(raw);
+        const uname = String(user?.username || user?.nickname || '').trim();
+        const clean = uname.toLowerCase().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+        if (clean) return { loggedIn: true, uid: `user_${clean}`, displayName: uname };
+      }
+      if (isSessionAdmin) return { loggedIn: true, uid: 'user_admin', displayName: 'admin' };
+    } catch {}
+    return { loggedIn: false, uid: 'guest', displayName: '비회원' };
+  }
+
+  function quantDrawingKey(uid) { return `crytopnl_quant_dw_${uid}`; }
+  function quantDrawingTsKey(uid) { return `crytopnl_quant_dw_ts_${uid}`; }
+  function loadAccountDrawings(acc) {
+    const uid = acc.uid;
+    try {
+      let raw = localStorage.getItem(quantDrawingKey(uid));
+      if (!raw) {
+        const migrated = localStorage.getItem(LEGACY_QUANT_MIGRATED);
+        const legacy = localStorage.getItem(LEGACY_QUANT_DRAWINGS);
+        if (!migrated && legacy) {
+          raw = legacy;
+          localStorage.setItem(quantDrawingKey(uid), legacy);
+          if (acc.loggedIn) localStorage.setItem(LEGACY_QUANT_MIGRATED, uid);
+        }
+      }
+      return raw ? JSON.parse(raw) : { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
+    } catch {
+      return { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
+    }
+  }
+
+  const initAcc = getCurrentAccount();
+
   const state = {
+    currentUid: initAcc.uid,
     exchange: 'BINANCE', // 'BINANCE' | 'UPBIT'
     upbitCandles: null,
     interval: '1d',
@@ -71,14 +117,7 @@
     },
     subpane: 'rsi', // 'rsi' | 'macd' | 'none'
     logScale: false,
-    drawingStore: (() => {
-      try {
-        const raw = localStorage.getItem('crytopnl_quant_drawings_v1');
-        return raw ? JSON.parse(raw) : { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
-      } catch {
-        return { BINANCE: { objects: [] }, UPBIT: { objects: [] } };
-      }
-    })(),
+    drawingStore: loadAccountDrawings(initAcc),
     drawOverlay: null,
     selectedFractalIdx: 0,
     marketData: null,
@@ -294,10 +333,75 @@
     onToast: (m) => showToast(m)
   });
 
-  function saveQuantDrawings() {
+  async function pushQuantDrawingsToFirestore(acc, nowIso) {
+    if (!acc.loggedIn || acc.uid === 'guest' || state.currentUid !== acc.uid) return;
+    const docId = `${acc.uid}_btc`;
     try {
-      localStorage.setItem('crytopnl_quant_drawings_v1', JSON.stringify(state.drawingStore));
+      await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            uid: { stringValue: acc.uid },
+            username: { stringValue: acc.displayName },
+            updatedAt: { stringValue: nowIso },
+            payloadJson: { stringValue: JSON.stringify({ updatedAt: nowIso, drawingStore: state.drawingStore }) }
+          }
+        })
+      });
     } catch {}
+  }
+
+  async function pullQuantDrawingsFromFirestore(uid) {
+    if (!uid || uid === 'guest') return;
+    const docId = `${uid}_btc`;
+    try {
+      const resp = await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`);
+      if (resp.status === 404) {
+        const acc = getCurrentAccount();
+        if (acc.loggedIn && acc.uid === uid && localStorage.getItem(quantDrawingKey(uid))) {
+          pushQuantDrawingsToFirestore(acc, new Date().toISOString());
+        }
+        return;
+      }
+      if (!resp.ok) return;
+      const doc = await resp.json();
+      const rawJson = doc?.fields?.payloadJson?.stringValue;
+      if (!rawJson || state.currentUid !== uid) return;
+      const parsed = JSON.parse(rawJson);
+      const localTs = localStorage.getItem(quantDrawingTsKey(uid)) || '';
+      const cloudTs = parsed.updatedAt || '';
+      if (localTs && cloudTs && new Date(localTs) >= new Date(cloudTs)) return;
+      if (parsed.drawingStore && typeof parsed.drawingStore === 'object') {
+        state.drawingStore = parsed.drawingStore;
+        localStorage.setItem(quantDrawingKey(uid), JSON.stringify(state.drawingStore));
+        if (cloudTs) localStorage.setItem(quantDrawingTsKey(uid), cloudTs);
+        if (state.analysis) renderMainChart();
+      }
+    } catch {}
+  }
+
+  function reloadQuantDrawingsForAccount() {
+    const acc = getCurrentAccount();
+    if (acc.uid === state.currentUid) return;
+    state.currentUid = acc.uid;
+    state.drawingStore = loadAccountDrawings(acc);
+    if (state.analysis) renderMainChart();
+    if (acc.loggedIn) pullQuantDrawingsFromFirestore(acc.uid);
+  }
+
+  function saveQuantDrawings() {
+    const acc = getCurrentAccount();
+    state.currentUid = acc.uid;
+    const nowIso = new Date().toISOString();
+    try {
+      localStorage.setItem(quantDrawingKey(acc.uid), JSON.stringify(state.drawingStore));
+      localStorage.setItem(quantDrawingTsKey(acc.uid), nowIso);
+    } catch {}
+    if (acc.loggedIn) {
+      clearTimeout(window.__quantBtcCloudTimer);
+      window.__quantBtcCloudTimer = setTimeout(() => pushQuantDrawingsToFirestore(acc, nowIso), 900);
+    }
   }
 
   function renderSubPane(candles, a) {
@@ -1377,18 +1481,26 @@
     refreshAll(true);
 
     // Sync theme in real time with parent CrytoPnL page
+    if (initAcc.loggedIn) {
+      pullQuantDrawingsFromFirestore(initAcc.uid);
+    }
     window.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'CRYTOPNL_THEME') {
         applyTheme(e.data.theme, true);
       } else if (e.data && e.data.type === 'CRYTOPNL_REQUEST_HEIGHT') {
         postEmbedHeight();
+      } else if (e.data && e.data.type === 'CRYTOPNL_AUTH_CHANGED') {
+        reloadQuantDrawingsForAccount();
       }
     });
     window.addEventListener('storage', (e) => {
       if (e.key === THEME_KEY && e.newValue) {
         applyTheme(e.newValue, true);
+      } else if (e.key === 'crytopnl_user' || e.key === 'coinhub_user') {
+        reloadQuantDrawingsForAccount();
       }
     });
+    window.addEventListener('focus', () => reloadQuantDrawingsForAccount());
     if (window.ResizeObserver && document.body) {
       const bodyRo = new ResizeObserver(() => postEmbedHeight());
       bodyRo.observe(document.body);

@@ -5,14 +5,56 @@
  */
 
 (function () {
-  const LS_WATCHLIST = 'crytopnl_mc_watchlist_v2';
-  const LS_ALERTS = 'crytopnl_mc_alerts_v2';
-  const LS_WORKSPACE = 'crytopnl_mc_workspace_v2';
-  const LS_DRAWINGS = 'tvpro_drawings_v1';
+  const LEGACY_WATCHLIST = 'crytopnl_mc_watchlist_v2';
+  const LEGACY_ALERTS = 'crytopnl_mc_alerts_v2';
+  const LEGACY_WORKSPACE = 'crytopnl_mc_workspace_v2';
+  const LEGACY_DRAWINGS = 'tvpro_drawings_v1';
+  const LEGACY_MIGRATED_FLAG = 'crytopnl_mc_legacy_migrated_v3';
   const LS_GH_TOKEN = 'tvpro_gh_token_v1';
   const LS_GH_AUTOSYNC = 'tvpro_gh_autosync_v1';
-  const LS_UPDATED_AT = 'crytopnl_mc_updated_at_v2';
   const THEME_KEY = 'crytopnl_theme';
+
+  const FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/user_quant_workspaces';
+  const FIRESTORE_KEY = 'AIzaSyBeitTmyXj2MNAyCETk1FkD2h9mIDA8Z2Y';
+
+  function getCurrentAccount() {
+    try {
+      const isSessionAdmin =
+        sessionStorage.getItem('crytopnl_admin_authenticated') === '1' ||
+        sessionStorage.getItem('coinhub_admin_authenticated') === '1';
+      const raw = localStorage.getItem('crytopnl_user') || localStorage.getItem('coinhub_user');
+      if (raw) {
+        const user = JSON.parse(raw);
+        const uname = String(user?.username || user?.nickname || '').trim();
+        const clean = uname.toLowerCase().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+        if (clean) {
+          return { loggedIn: true, uid: `user_${clean}`, displayName: uname };
+        }
+      }
+      if (isSessionAdmin) {
+        return { loggedIn: true, uid: 'user_admin', displayName: 'admin' };
+      }
+    } catch {}
+    return { loggedIn: false, uid: 'guest', displayName: '비회원 (로컬)' };
+  }
+
+  function keyWatchlist(uid) { return `crytopnl_mc_wl_${uid}`; }
+  function keyAlerts(uid) { return `crytopnl_mc_al_${uid}`; }
+  function keyWorkspace(uid) { return `crytopnl_mc_ws_${uid}`; }
+  function keyDrawings(uid) { return `crytopnl_mc_dw_${uid}`; }
+  function keyUpdatedAt(uid) { return `crytopnl_mc_ts_${uid}`; }
+  function firestoreDocUrl(docId) {
+    return `${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`;
+  }
+
+  function isKrStockSymbol(sym) { return String(sym || '').startsWith('KRX:'); }
+  function isUsStockSymbol(sym) { return String(sym || '').startsWith('US:'); }
+  function isStockSymbol(sym) { return isKrStockSymbol(sym) || isUsStockSymbol(sym); }
+  function isUpbitSymbol(sym) { return String(sym || '').startsWith('KRW-'); }
+  function isKrwPricedSymbol(sym) { return isUpbitSymbol(sym) || isKrStockSymbol(sym); }
+  function displaySymCode(sym) {
+    return String(sym || '').replace(/^(KRX:|US:|NASDAQ:|NYSE:|AMEX:)/, '');
+  }
 
   const GH_REPO = 'ittechkjh/staff-one';
   const GH_FILE_PATH = 'data/workspace.json';
@@ -54,20 +96,103 @@
     };
   }
 
+  const STOCK_PRESET_CATALOG = [
+    { symbol: 'KRX:005930', code: '005930', aliases: ['삼성전자', '삼전'], name: '삼성전자 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:000660', code: '000660', aliases: ['SK하이닉스', '하이닉스'], name: 'SK하이닉스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:373220', code: '373220', aliases: ['LG에너지솔루션', '엘지에너지솔루션'], name: 'LG에너지솔루션 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:207940', code: '207940', aliases: ['삼성바이오로직스', '삼바'], name: '삼성바이오로직스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:005380', code: '005380', aliases: ['현대차', '현대자동차'], name: '현대차 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:000270', code: '000270', aliases: ['기아', '기아차'], name: '기아 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:068270', code: '068270', aliases: ['셀트리온'], name: '셀트리온 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:105560', code: '105560', aliases: ['KB금융'], name: 'KB금융 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:005490', code: '005490', aliases: ['POSCO홀딩스', '포스코홀딩스', '포스코'], name: 'POSCO홀딩스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:035420', code: '035420', aliases: ['NAVER', '네이버'], name: 'NAVER (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:035720', code: '035720', aliases: ['카카오'], name: '카카오 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:323410', code: '323410', aliases: ['카카오뱅크', '카뱅'], name: '카카오뱅크 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:006400', code: '006400', aliases: ['삼성SDI'], name: '삼성SDI (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:012450', code: '012450', aliases: ['한화에어로스페이스', '한화에어로'], name: '한화에어로스페이스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:034020', code: '034020', aliases: ['두산에너빌리티'], name: '두산에너빌리티 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:042700', code: '042700', aliases: ['한미반도체'], name: '한미반도체 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:196170', code: '196170', aliases: ['알테오젠'], name: '알테오젠 (코스닥)', type: 'kr_stock' },
+    { symbol: 'KRX:247540', code: '247540', aliases: ['에코프로비엠'], name: '에코프로비엠 (코스닥)', type: 'kr_stock' },
+    { symbol: 'KRX:086520', code: '086520', aliases: ['에코프로'], name: '에코프로 (코스닥)', type: 'kr_stock' },
+    { symbol: 'KRX:277810', code: '277810', aliases: ['레인보우로보틱스'], name: '레인보우로보틱스 (코스닥)', type: 'kr_stock' },
+    { symbol: 'US:NVDA', code: 'NVDA', aliases: ['엔비디아', 'NVIDIA'], name: '엔비디아 NVIDIA (미국주식)', type: 'us_stock' },
+    { symbol: 'US:TSLA', code: 'TSLA', aliases: ['테슬라', 'TESLA'], name: '테슬라 Tesla (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AAPL', code: 'AAPL', aliases: ['애플', 'APPLE'], name: '애플 Apple (미국주식)', type: 'us_stock' },
+    { symbol: 'US:MSFT', code: 'MSFT', aliases: ['마이크로소프트', 'MS'], name: '마이크로소프트 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AMZN', code: 'AMZN', aliases: ['아마존', 'AMAZON'], name: '아마존 Amazon (미국주식)', type: 'us_stock' },
+    { symbol: 'US:GOOGL', code: 'GOOGL', aliases: ['구글', '알파벳', 'GOOGLE'], name: '알파벳 Google (미국주식)', type: 'us_stock' },
+    { symbol: 'US:META', code: 'META', aliases: ['메타', '페이스북', 'META'], name: '메타 Meta (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AVGO', code: 'AVGO', aliases: ['브로드컴'], name: '브로드컴 Broadcom (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AMD', code: 'AMD', aliases: ['AMD', '에이엠디'], name: 'AMD (미국주식)', type: 'us_stock' },
+    { symbol: 'US:PLTR', code: 'PLTR', aliases: ['팔란티어', 'PALANTIR'], name: '팔란티어 Palantir (미국주식)', type: 'us_stock' },
+    { symbol: 'US:MSTR', code: 'MSTR', aliases: ['마이크로스트래티지', '스트래티지'], name: '스트래티지 MSTR (미국주식)', type: 'us_stock' },
+    { symbol: 'US:COIN', code: 'COIN', aliases: ['코인베이스', 'COINBASE'], name: '코인베이스 Coinbase (미국주식)', type: 'us_stock' },
+    { symbol: 'US:QQQ', code: 'QQQ', aliases: ['나스닥100', '나스닥ETF'], name: 'Invesco QQQ (나스닥100 ETF)', type: 'us_stock' },
+    { symbol: 'US:SPY', code: 'SPY', aliases: ['S&P500', 'SPY'], name: 'SPDR S&P500 ETF (SPY)', type: 'us_stock' },
+    { symbol: 'US:SOXL', code: 'SOXL', aliases: ['반도체3배', '속슬'], name: 'Direxion 반도체 3배 ETF (SOXL)', type: 'us_stock' },
+    { symbol: 'US:SCHD', code: 'SCHD', aliases: ['슈드', '배당ETF'], name: 'Schwab 미국배당 ETF (SCHD)', type: 'us_stock' }
+  ];
+
+  function findStockPreset(inputStr) {
+    const q = String(inputStr || '').trim();
+    if (!q) return null;
+    const upper = q.toUpperCase().replace(/^(KRX:|US:|NASDAQ:|NYSE:|AMEX:)/, '');
+    return (
+      STOCK_PRESET_CATALOG.find(
+        (it) =>
+          it.code.toUpperCase() === upper ||
+          it.symbol.toUpperCase() === q.toUpperCase() ||
+          it.aliases.some((al) => al.toUpperCase() === upper)
+      ) || null
+    );
+  }
+
   function normalizeSymbolItem(item) {
     if (!item || !item.symbol) {
       return { symbol: 'BTCUSDT', name: '비트코인 (Binance USDT)', type: 'binance' };
     }
-    const sym = String(item.symbol).toUpperCase();
+    const rawSym = String(item.symbol).trim();
+    const sym = rawSym.toUpperCase();
+
+    if (sym.startsWith('KRX:') || item.type === 'kr_stock' || /^\d{6}$/.test(sym)) {
+      const code = sym.replace(/^KRX:/, '');
+      const preset = findStockPreset(code);
+      return {
+        symbol: `KRX:${code}`,
+        name: item.name || preset?.name || `${code} (국내주식)`,
+        type: 'kr_stock'
+      };
+    }
+
+    if (
+      sym.startsWith('US:') ||
+      sym.startsWith('NASDAQ:') ||
+      sym.startsWith('NYSE:') ||
+      sym.startsWith('AMEX:') ||
+      item.type === 'us_stock' ||
+      item.type === 'stock'
+    ) {
+      if (sym.includes('GOLD')) return { symbol: 'PAXGUSDT', name: '금 토큰 PAX Gold (USDT)', type: 'binance' };
+      const ticker = sym.replace(/^(US|NASDAQ|NYSE|AMEX):/, '');
+      if (/^\d{6}$/.test(ticker)) {
+        const presetKr = findStockPreset(ticker);
+        return { symbol: `KRX:${ticker}`, name: item.name || presetKr?.name || `${ticker} (국내주식)`, type: 'kr_stock' };
+      }
+      const presetUs = findStockPreset(ticker);
+      return {
+        symbol: `US:${ticker}`,
+        name: item.name || presetUs?.name || `${ticker} (미국주식)`,
+        type: 'us_stock'
+      };
+    }
+
     if (sym.startsWith('KRW-') || item.type === 'upbit') {
       const mkt = sym.startsWith('KRW-') ? sym : `KRW-${sym.replace(/USDT$/, '')}`;
       return { symbol: mkt, name: item.name || `${mkt} (업비트)`, type: 'upbit' };
     }
-    // Migrate any legacy stock symbol to crypto so no proprietary widget is ever needed
-    if (item.type === 'stock' || sym.includes(':')) {
-      if (sym.includes('GOLD')) return { symbol: 'PAXGUSDT', name: '금 토큰 PAX Gold (USDT)', type: 'binance' };
-      return { symbol: 'KRW-BTC', name: '비트코인 (업비트 KRW)', type: 'upbit' };
-    }
+
     return { symbol: sym, name: item.name || `${sym} (Binance)`, type: 'binance' };
   }
 
@@ -76,29 +201,39 @@
     { symbol: 'ETHUSDT', name: '이더리움 (Binance USDT)', type: 'binance' },
     { symbol: 'SOLUSDT', name: '솔라나 (Binance USDT)', type: 'binance' },
     { symbol: 'XRPUSDT', name: '리플 (Binance USDT)', type: 'binance' },
-    { symbol: 'DOGEUSDT', name: '도지코인 (Binance USDT)', type: 'binance' },
-    { symbol: 'SUIUSDT', name: '수이 (Binance USDT)', type: 'binance' },
     { symbol: 'KRW-BTC', name: '비트코인 (업비트 KRW)', type: 'upbit' },
     { symbol: 'KRW-ETH', name: '이더리움 (업비트 KRW)', type: 'upbit' },
     { symbol: 'KRW-XRP', name: '리플 (업비트 KRW)', type: 'upbit' },
     { symbol: 'KRW-SOL', name: '솔라나 (업비트 KRW)', type: 'upbit' },
     { symbol: 'KRW-ADA', name: '에이다 (업비트 KRW)', type: 'upbit' },
     { symbol: 'KRW-POL', name: '폴리곤 (업비트 KRW)', type: 'upbit' },
-    { symbol: 'PAXGUSDT', name: '금 토큰 PAX Gold (USDT)', type: 'binance' }
+    { symbol: 'KRX:005930', name: '삼성전자 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:000660', name: 'SK하이닉스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:035420', name: 'NAVER (코스피)', type: 'kr_stock' },
+    { symbol: 'US:NVDA', name: '엔비디아 NVIDIA (미국주식)', type: 'us_stock' },
+    { symbol: 'US:TSLA', name: '테슬라 Tesla (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AAPL', name: '애플 Apple (미국주식)', type: 'us_stock' },
+    { symbol: 'US:QQQ', name: 'Invesco QQQ (나스닥100 ETF)', type: 'us_stock' }
   ];
 
   const QUICK_SYMBOLS = [
+    { symbol: 'KRX:005930', name: '삼성전자 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:000660', name: 'SK하이닉스 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:005380', name: '현대차 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:035420', name: 'NAVER (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:035720', name: '카카오 (코스피)', type: 'kr_stock' },
+    { symbol: 'KRX:247540', name: '에코프로비엠 (코스닥)', type: 'kr_stock' },
+    { symbol: 'US:NVDA', name: '엔비디아 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:TSLA', name: '테슬라 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:AAPL', name: '애플 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:MSTR', name: '스트래티지 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:PLTR', name: '팔란티어 (미국주식)', type: 'us_stock' },
+    { symbol: 'US:QQQ', name: '나스닥100 ETF (QQQ)', type: 'us_stock' },
     { symbol: 'BTCUSDT', name: '비트코인 (USDT)', type: 'binance' },
     { symbol: 'ETHUSDT', name: '이더리움 (USDT)', type: 'binance' },
     { symbol: 'SOLUSDT', name: '솔라나 (USDT)', type: 'binance' },
-    { symbol: 'XRPUSDT', name: '리플 (USDT)', type: 'binance' },
-    { symbol: 'BNBUSDT', name: '바이낸스코인 (USDT)', type: 'binance' },
-    { symbol: 'LINKUSDT', name: '체인링크 (USDT)', type: 'binance' },
     { symbol: 'KRW-BTC', name: '비트코인 (업비트)', type: 'upbit' },
-    { symbol: 'KRW-ETH', name: '이더리움 (업비트)', type: 'upbit' },
     { symbol: 'KRW-XRP', name: '리플 (업비트)', type: 'upbit' },
-    { symbol: 'KRW-SOL', name: '솔라나 (업비트)', type: 'upbit' },
-    { symbol: 'KRW-ADA', name: '에이다 (업비트)', type: 'upbit' },
     { symbol: 'KRW-POL', name: '폴리곤 (업비트)', type: 'upbit' }
   ];
 
@@ -150,7 +285,20 @@
     };
   }
 
+  function createDefaultPanes() {
+    return [
+      createPaneConfig('BTCUSDT', '비트코인 (Binance USDT)', 'binance', null, '1d'),
+      createPaneConfig('KRW-BTC', '비트코인 (업비트 KRW)', 'upbit', null, '4h'),
+      createPaneConfig('KRX:005930', '삼성전자 (코스피)', 'kr_stock', null, '1d'),
+      createPaneConfig('US:NVDA', '엔비디아 NVIDIA (미국주식)', 'us_stock', null, '1d')
+    ];
+  }
+
+  const initialAcc = getCurrentAccount();
+
   const state = {
+    currentUid: initialAcc.uid,
+    quickCatFilter: 'all',
     layout: '1', // '1' | '2h' | '2v' | '4'
     activePaneIdx: 0,
     activeTool: 'cursor',
@@ -167,15 +315,10 @@
       timer: null
     },
     tickerMap: {},
-    watchlist: loadJson(LS_WATCHLIST, DEFAULT_WATCHLIST).map(normalizeSymbolItem),
-    alerts: loadJson(LS_ALERTS, []),
-    drawingsBySymbol: loadJson(LS_DRAWINGS, {}),
-    panes: [
-      createPaneConfig('BTCUSDT', '비트코인 (Binance USDT)', 'binance', null, '1d'),
-      createPaneConfig('KRW-BTC', '비트코인 (업비트 KRW)', 'upbit', null, '4h'),
-      createPaneConfig('ETHUSDT', '이더리움 (Binance USDT)', 'binance', null, '1d'),
-      createPaneConfig('KRW-XRP', '리플 (업비트 KRW)', 'upbit', null, '1d')
-    ]
+    watchlist: DEFAULT_WATCHLIST.map(normalizeSymbolItem),
+    alerts: [],
+    drawingsBySymbol: {},
+    panes: createDefaultPanes()
   };
 
   const drawCtrl = window.QuantDrawingEngine.createController({
@@ -192,24 +335,14 @@
     return window.QuantDrawingEngine.normalizeDrawingStore(saved, candles);
   }
 
-  function saveWorkspaceState(showFeedback = false) {
-    // Save drawings per symbol
-    state.panes.forEach((p) => {
-      if (p.symbol && p.drawings) {
-        state.drawingsBySymbol[p.symbol] = p.drawings;
-      }
-    });
-    saveJson(LS_DRAWINGS, state.drawingsBySymbol);
-
-    // Save layout & all 4 panes' configuration (symbol, tf, indicators, style, log, engine)
-    const wsPayload = {
+  function buildWorkspacePayload() {
+    return {
       layout: state.layout,
       activePaneIdx: state.activePaneIdx,
       panes: state.panes.map((p) => ({
         symbol: p.symbol,
         name: p.name,
         type: p.type,
-        tvSymbol: p.tvSymbol,
         interval: p.interval,
         engine: p.engine,
         chartStyle: p.chartStyle,
@@ -217,16 +350,189 @@
         indicators: p.indicators
       }))
     };
-    saveJson(LS_WORKSPACE, wsPayload);
-    saveJson(LS_WATCHLIST, state.watchlist);
-    saveJson(LS_ALERTS, state.alerts);
-    try { localStorage.setItem(LS_UPDATED_AT, new Date().toISOString()); } catch {}
+  }
 
-    if (showFeedback) {
-      toast('✓ 관심종목 · 차트 작도 · 지표 · 레이아웃이 브라우저에 저장되었습니다!');
+  function updateAccountBadgeUi(statusText) {
+    const acc = getCurrentAccount();
+    const badge = document.getElementById('account-sync-badge');
+    const txt = document.getElementById('account-sync-text');
+    const saveLbl = document.getElementById('btn-save-label');
+    if (txt) {
+      txt.textContent = acc.loggedIn ? `${acc.displayName} · ${statusText || '계정 저장됨'}` : '비회원 (로컬 저장)';
+    }
+    if (badge) {
+      badge.title = acc.loggedIn
+        ? `${acc.displayName} 계정에 관심종목·주식·차트 작도·레이아웃이 전용 저장됩니다`
+        : '현재 비회원 로컬 모드입니다. 상단에서 로그인하면 계정별로 클라우드에 자동 분리 저장됩니다';
+    }
+    if (saveLbl && statusText) saveLbl.textContent = statusText;
+  }
+
+  async function pushAccountWorkspaceToFirestore(silent = true) {
+    const acc = getCurrentAccount();
+    if (!acc.loggedIn || acc.uid === 'guest' || state.currentUid !== acc.uid) return false;
+
+    const nowIso = new Date().toISOString();
+    const bundle = {
+      version: 3,
+      uid: acc.uid,
+      username: acc.displayName,
+      updatedAt: nowIso,
+      watchlist: state.watchlist,
+      alerts: state.alerts,
+      drawingsBySymbol: state.drawingsBySymbol,
+      workspace: buildWorkspacePayload()
+    };
+
+    try {
+      updateAccountBadgeUi('동기화 중...');
+      const resp = await fetch(firestoreDocUrl(acc.uid), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            uid: { stringValue: acc.uid },
+            username: { stringValue: acc.displayName },
+            updatedAt: { stringValue: nowIso },
+            payloadJson: { stringValue: JSON.stringify(bundle) }
+          }
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      try { localStorage.setItem(keyUpdatedAt(acc.uid), nowIso); } catch {}
+      updateAccountBadgeUi('계정 저장됨');
+      if (!silent) toast(`✓ [${acc.displayName}] 계정에 관심종목·주식·차트 작도가 저장되었습니다!`);
+      return true;
+    } catch {
+      updateAccountBadgeUi('로컬 저장됨');
+      return false;
+    }
+  }
+
+  async function pullAccountWorkspaceFromFirestore(uid, silent = true) {
+    if (!uid || uid === 'guest') return false;
+    try {
+      const resp = await fetch(firestoreDocUrl(uid));
+      if (resp.status === 404) {
+        if (localStorage.getItem(keyWatchlist(uid)) && state.currentUid === uid) {
+          pushAccountWorkspaceToFirestore(true);
+        }
+        return false;
+      }
+      if (!resp.ok) return false;
+      const doc = await resp.json();
+      const rawJson = doc?.fields?.payloadJson?.stringValue;
+      if (!rawJson) return false;
+      const bundle = JSON.parse(rawJson);
+      if (state.currentUid !== uid) return false;
+
+      const localUpdated = (() => { try { return localStorage.getItem(keyUpdatedAt(uid)) || ''; } catch { return ''; } })();
+      const cloudUpdated = bundle.updatedAt || '';
+      if (silent && localUpdated && cloudUpdated && new Date(localUpdated) >= new Date(cloudUpdated)) {
+        updateAccountBadgeUi('계정 저장됨');
+        return false;
+      }
+
+      applyCloudBundle(bundle, uid);
+      renderWatchlist();
+      renderAlertsList();
+      renderMultiChartGrid();
+      refreshWatchlistTickers();
+      updateAccountBadgeUi('계정 동기화됨');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function loadAccountWorkspaceIntoMemory(acc) {
+    const uid = acc.uid;
+    state.currentUid = uid;
+
+    // One-time seamless migration from legacy single-browser keys so existing user keeps KRW-POL & drawings
+    const hasAccountData = (() => {
+      try { return localStorage.getItem(keyWatchlist(uid)) !== null || localStorage.getItem(keyWorkspace(uid)) !== null; } catch { return false; }
+    })();
+
+    if (!hasAccountData) {
+      const alreadyMigrated = (() => { try { return localStorage.getItem(LEGACY_MIGRATED_FLAG); } catch { return null; } })();
+      const legacyWl = loadJson(LEGACY_WATCHLIST, null);
+      const legacyDw = loadJson(LEGACY_DRAWINGS, null);
+      const legacyWs = loadJson(LEGACY_WORKSPACE, null);
+      const legacyAl = loadJson(LEGACY_ALERTS, null);
+
+      if (!alreadyMigrated && (legacyWl || legacyDw || legacyWs)) {
+        if (legacyWl) saveJson(keyWatchlist(uid), legacyWl);
+        if (legacyDw) saveJson(keyDrawings(uid), legacyDw);
+        if (legacyWs) saveJson(keyWorkspace(uid), legacyWs);
+        if (legacyAl) saveJson(keyAlerts(uid), legacyAl);
+        if (acc.loggedIn) {
+          try { localStorage.setItem(LEGACY_MIGRATED_FLAG, uid); } catch {}
+        }
+      }
     }
 
-    // Optional debounced auto-push to GitHub if user enabled auto-sync & saved a token
+    const loadedWl = loadJson(keyWatchlist(uid), null);
+    state.watchlist = (Array.isArray(loadedWl) && loadedWl.length > 0 ? loadedWl : DEFAULT_WATCHLIST).map(normalizeSymbolItem);
+    state.alerts = loadJson(keyAlerts(uid), []);
+    state.drawingsBySymbol = loadJson(keyDrawings(uid), {});
+    restoreWorkspaceState(uid);
+    updateAccountBadgeUi(acc.loggedIn ? '계정 저장됨' : null);
+  }
+
+  function reloadForCurrentAccount(forceToast = false) {
+    const nextAcc = getCurrentAccount();
+    if (!forceToast && nextAcc.uid === state.currentUid) {
+      updateAccountBadgeUi();
+      return;
+    }
+    if (state.replay.active) stopReplay();
+    loadAccountWorkspaceIntoMemory(nextAcc);
+    renderWatchlist();
+    renderAlertsList();
+    renderMultiChartGrid();
+    refreshWatchlistTickers();
+    if (nextAcc.loggedIn) {
+      pullAccountWorkspaceFromFirestore(nextAcc.uid, true);
+      toast(`👤 [${nextAcc.displayName}] 계정의 전용 차트·관심종목을 불러왔습니다.`);
+    } else {
+      toast('비회원 모드로 전환되었습니다 (계정별 데이터 분리됨).');
+    }
+  }
+
+  function saveWorkspaceState(showFeedback = false) {
+    const acc = getCurrentAccount();
+    const uid = acc.uid;
+    state.currentUid = uid;
+
+    // Save drawings per symbol
+    state.panes.forEach((p) => {
+      if (p.symbol && p.drawings) {
+        state.drawingsBySymbol[p.symbol] = p.drawings;
+      }
+    });
+    saveJson(keyDrawings(uid), state.drawingsBySymbol);
+
+    // Save layout & all 4 panes' configuration (symbol, tf, indicators, style, log)
+    const wsPayload = buildWorkspacePayload();
+    saveJson(keyWorkspace(uid), wsPayload);
+    saveJson(keyWatchlist(uid), state.watchlist);
+    saveJson(keyAlerts(uid), state.alerts);
+    const nowIso = new Date().toISOString();
+    try { localStorage.setItem(keyUpdatedAt(uid), nowIso); } catch {}
+
+    if (acc.loggedIn) {
+      clearTimeout(window.__acctCloudSaveTimer);
+      if (showFeedback) {
+        pushAccountWorkspaceToFirestore(false);
+      } else {
+        window.__acctCloudSaveTimer = setTimeout(() => pushAccountWorkspaceToFirestore(true), 900);
+      }
+    } else if (showFeedback) {
+      toast('✓ 현재 브라우저(비회원)에 저장됨 · 로그인 시 계정마다 별도 클라우드 저장됩니다!');
+    }
+
+    // Optional debounced auto-push to GitHub only if user manually enabled GitHub PAT sync
     const ghToken = (() => { try { return localStorage.getItem(LS_GH_TOKEN) || ''; } catch { return ''; } })();
     const ghAuto = (() => { try { return localStorage.getItem(LS_GH_AUTOSYNC) === '1'; } catch { return false; } })();
     if (ghToken && ghAuto) {
@@ -258,35 +564,36 @@
     }
   }
 
-  function applyCloudBundle(bundle) {
+  function applyCloudBundle(bundle, targetUid) {
+    const uid = targetUid || state.currentUid || getCurrentAccount().uid;
     if (!bundle || typeof bundle !== 'object') return false;
     if (Array.isArray(bundle.watchlist) && bundle.watchlist.length > 0) {
       const seen = new Set();
       state.watchlist = bundle.watchlist
-        .filter((it) => it && it.type !== 'stock' && !String(it.symbol || '').includes(':'))
+        .filter((it) => it && it.symbol)
         .map(normalizeSymbolItem)
         .filter((it) => {
           if (seen.has(it.symbol)) return false;
           seen.add(it.symbol);
           return true;
         });
-      if (state.watchlist.length === 0) state.watchlist = [...DEFAULT_WATCHLIST];
-      saveJson(LS_WATCHLIST, state.watchlist);
+      if (state.watchlist.length === 0) state.watchlist = DEFAULT_WATCHLIST.map(normalizeSymbolItem);
+      saveJson(keyWatchlist(uid), state.watchlist);
     }
     if (Array.isArray(bundle.alerts)) {
       state.alerts = bundle.alerts;
-      saveJson(LS_ALERTS, state.alerts);
+      saveJson(keyAlerts(uid), state.alerts);
     }
     if (bundle.drawingsBySymbol && typeof bundle.drawingsBySymbol === 'object') {
       state.drawingsBySymbol = bundle.drawingsBySymbol;
-      saveJson(LS_DRAWINGS, state.drawingsBySymbol);
+      saveJson(keyDrawings(uid), state.drawingsBySymbol);
     }
     if (bundle.workspace) {
-      saveJson(LS_WORKSPACE, bundle.workspace);
-      restoreWorkspaceState();
+      saveJson(keyWorkspace(uid), bundle.workspace);
+      restoreWorkspaceState(uid);
     }
     if (bundle.updatedAt) {
-      try { localStorage.setItem(LS_UPDATED_AT, bundle.updatedAt); } catch {}
+      try { localStorage.setItem(keyUpdatedAt(uid), bundle.updatedAt); } catch {}
     }
     return true;
   }
@@ -322,7 +629,8 @@
       return false;
     }
 
-    const localUpdated = (() => { try { return localStorage.getItem(LS_UPDATED_AT) || ''; } catch { return ''; } })();
+    const uid = state.currentUid || getCurrentAccount().uid;
+    const localUpdated = (() => { try { return localStorage.getItem(keyUpdatedAt(uid)) || ''; } catch { return ''; } })();
     const cloudUpdated = bundle.updatedAt || '';
 
     // On silent startup, only overwrite local if cloud is newer OR local has never been modified
@@ -331,7 +639,7 @@
       return false;
     }
 
-    applyCloudBundle(bundle);
+    applyCloudBundle(bundle, uid);
     renderWatchlist();
     renderAlertsList();
     renderMultiChartGrid();
@@ -353,14 +661,15 @@
     try { localStorage.setItem(LS_GH_TOKEN, token); } catch {}
     saveWorkspaceState(false);
 
+    const uid = state.currentUid || getCurrentAccount().uid;
     const nowIso = new Date().toISOString();
     const bundle = {
-      version: 1,
+      version: 3,
       updatedAt: nowIso,
       watchlist: state.watchlist,
       alerts: state.alerts,
       drawingsBySymbol: state.drawingsBySymbol,
-      workspace: loadJson(LS_WORKSPACE, null)
+      workspace: loadJson(keyWorkspace(uid), null)
     };
 
     const headers = {
@@ -395,7 +704,7 @@
         throw new Error(errData.message || `HTTP ${putResp.status}`);
       }
 
-      try { localStorage.setItem(LS_UPDATED_AT, nowIso); } catch {}
+      try { localStorage.setItem(keyUpdatedAt(uid), nowIso); } catch {}
       setGhStatusText(`GitHub 저장 완료 (${nowIso.slice(11, 19)} UTC)`);
       if (!silent) toast('☁ GitHub 클라우드 저장 완료! 이제 모든 PC·모바일에서 동일하게 보입니다.');
       return true;
@@ -406,11 +715,12 @@
     }
   }
 
-  function restoreWorkspaceState() {
-    const saved = loadJson(LS_WORKSPACE, null);
+  function restoreWorkspaceState(targetUid) {
+    const uid = targetUid || state.currentUid || getCurrentAccount().uid;
+    const saved = loadJson(keyWorkspace(uid), null);
     if (saved) {
-      if (saved.layout) state.layout = saved.layout;
-      if (typeof saved.activePaneIdx === 'number') state.activePaneIdx = saved.activePaneIdx;
+      state.layout = saved.layout || '1';
+      state.activePaneIdx = typeof saved.activePaneIdx === 'number' ? saved.activePaneIdx : 0;
       if (Array.isArray(saved.panes) && saved.panes.length === 4) {
         state.panes = saved.panes.map((sp) => {
           const base = createPaneConfig(sp.symbol, sp.name, sp.type, sp.tvSymbol, sp.interval || '1d');
@@ -423,6 +733,9 @@
         });
       }
     } else {
+      state.layout = '1';
+      state.activePaneIdx = 0;
+      state.panes = createDefaultPanes();
       state.panes.forEach((p) => {
         p.drawings = loadDrawingsForSymbol(p.symbol);
       });
@@ -458,10 +771,13 @@
 
   function fmtPrice(p, symbol = '') {
     if (p === undefined || p === null || isNaN(p)) return '--';
-    const isKrw = String(symbol).startsWith('KRW-');
+    const isKrw = isKrwPricedSymbol(symbol);
     if (isKrw) {
       if (Math.abs(p) >= 100) return Math.round(p).toLocaleString('ko-KR') + '원';
       return Number(p).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원';
+    }
+    if (isUsStockSymbol(symbol)) {
+      return Number(p).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     const abs = Math.abs(p);
     if (abs >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -471,7 +787,7 @@
 
   function fmtSymPrice(symbol, p) {
     if (p === undefined || p === null || isNaN(p)) return '--';
-    return String(symbol).startsWith('KRW-') ? fmtPrice(p, symbol) : `$${fmtPrice(p, symbol)}`;
+    return isKrwPricedSymbol(symbol) ? fmtPrice(p, symbol) : `$${fmtPrice(p, symbol)}`;
   }
 
   function getActivePane() {
@@ -559,7 +875,66 @@
     return null;
   }
 
+  async function fetchStockMarketKlines(symbol, interval, limit = 300) {
+    // 1. Primary: Cloudflare Pages Function /api/stock (Supports KRX KOSPI/KOSDAQ + US Stocks/ETFs across all 7 timeframes)
+    try {
+      const resp = await fetch(`/api/stock?mode=klines&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.ok && Array.isArray(data.candles) && data.candles.length > 0) {
+          if (data.price > 0) {
+            state.tickerMap[symbol] = { price: Number(data.price), pct: Number(data.pct || 0) };
+          }
+          return data.candles.slice(-limit);
+        }
+      }
+    } catch {}
+
+    // 2. Direct Browser Fallback for US Stocks/ETFs when testing locally without Cloudflare Functions runtime
+    if (isUsStockSymbol(symbol)) {
+      const ticker = displaySymCode(symbol);
+      const kltMap = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '60', '1d': '101', '1w': '102' };
+      const klt = kltMap[interval] || '101';
+      for (const mkt of ['105', '106', '107']) {
+        try {
+          const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${mkt}.${encodeURIComponent(ticker)}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=${klt}&fqt=1&end=20500101&lmt=${limit}`;
+          const r = await fetch(url);
+          if (!r.ok) continue;
+          const j = await r.json();
+          const kl = j?.data?.klines;
+          if (Array.isArray(kl) && kl.length > 5) {
+            const parsed = kl.map((line) => {
+              const parts = String(line).split(',');
+              const dtStr = parts[0].includes(' ') ? parts[0].replace(' ', 'T') + ':00-04:00' : parts[0] + 'T00:00:00Z';
+              return {
+                time: Math.floor(new Date(dtStr).getTime() / 1000),
+                open: parseFloat(parts[1]),
+                close: parseFloat(parts[2]),
+                high: parseFloat(parts[3]),
+                low: parseFloat(parts[4]),
+                volume: parseFloat(parts[5] || 0)
+              };
+            }).filter((c) => c.time > 0).sort((a, b) => a.time - b.time);
+            if (parsed.length > 5) {
+              const last = parsed[parsed.length - 1];
+              const prev = parsed[parsed.length - 2] || last;
+              state.tickerMap[symbol] = {
+                price: last.close,
+                pct: prev.close > 0 ? ((last.close - prev.close) / prev.close) * 100 : 0
+              };
+              return parsed;
+            }
+          }
+        } catch {}
+      }
+    }
+    throw new Error(`${displaySymCode(symbol)} 주식 시세를 불러올 수 없습니다`);
+  }
+
   async function fetchMarketKlines(symbol, interval, limit = 300) {
+    if (isStockSymbol(symbol)) {
+      return fetchStockMarketKlines(symbol, interval, limit);
+    }
     if (String(symbol).startsWith('KRW-')) {
       const coinSym = String(symbol).replace(/^KRW-/, '').toUpperCase();
       const epMap = {
@@ -650,8 +1025,14 @@
   }
 
   async function refreshWatchlistTickers() {
-    const binanceSyms = [...new Set(state.watchlist.filter((w) => !String(w.symbol).startsWith('KRW-')).map((w) => w.symbol))];
-    const upbitSyms = [...new Set(state.watchlist.filter((w) => String(w.symbol).startsWith('KRW-')).map((w) => w.symbol))];
+    const binanceSyms = [...new Set(state.watchlist.filter((w) => !isUpbitSymbol(w.symbol) && !isStockSymbol(w.symbol)).map((w) => w.symbol))];
+    const upbitSyms = [...new Set(state.watchlist.filter((w) => isUpbitSymbol(w.symbol)).map((w) => w.symbol))];
+    const stockSet = new Set(state.watchlist.filter((w) => isStockSymbol(w.symbol)).map((w) => w.symbol));
+    for (let i = 0; i < getVisiblePaneCount(); i++) {
+      const ps = state.panes[i]?.symbol;
+      if (isStockSymbol(ps)) stockSet.add(ps);
+    }
+    const stockSyms = [...stockSet];
 
     try {
       if (binanceSyms.length > 0) {
@@ -726,6 +1107,22 @@
         }
       }
 
+      if (stockSyms.length > 0) {
+        try {
+          const sResp = await fetch(`/api/stock?mode=quotes&symbols=${encodeURIComponent(stockSyms.join(','))}`);
+          if (sResp.ok) {
+            const sJson = await sResp.json();
+            const quotes = sJson?.quotes || {};
+            Object.keys(quotes).forEach((sym) => {
+              const q = quotes[sym];
+              if (q && q.price > 0) {
+                applyLivePriceTickToKrwPanes(sym, Number(q.price), Number(q.pct || 0));
+              }
+            });
+          }
+        } catch {}
+      }
+
       renderWatchlist();
       checkPriceAlerts();
     } catch {}
@@ -741,25 +1138,30 @@
       if (hit) {
         al.triggered = true;
         changed = true;
-        toast(`🔔 알림 도달! ${al.symbol} ${fmtPrice(tk.price)} (${al.memo || (al.cond === 'above' ? '돌파' : '하락')})`);
+        toast(`🔔 알림 도달! ${displaySymCode(al.symbol)} ${fmtSymPrice(al.symbol, tk.price)} (${al.memo || (al.cond === 'above' ? '돌파' : '하락')})`);
       }
     });
     if (changed) {
-      saveJson(LS_ALERTS, state.alerts);
+      saveWorkspaceState(false);
       renderAlertsList();
     }
   }
 
+  function getSymbolBadgeMeta(symbol) {
+    if (isKrStockSymbol(symbol)) return { short: '국내주식', marketDesc: 'KRX 한국거래소', cls: 'bg-emerald-500/20 text-emerald-400', rowCls: 'bg-emerald-500/15 text-emerald-400' };
+    if (isUsStockSymbol(symbol)) return { short: '미국주식', marketDesc: 'US NASDAQ·NYSE', cls: 'bg-violet-500/20 text-violet-400', rowCls: 'bg-violet-500/15 text-violet-400' };
+    if (isUpbitSymbol(symbol)) return { short: '업비트', marketDesc: '업비트 원화마켓', cls: 'bg-cyan-500/20 text-cyan-400', rowCls: 'bg-cyan-500/15 text-cyan-400' };
+    return { short: 'BINANCE', rowShort: 'USDT', marketDesc: 'Binance Spot', cls: 'bg-amber-500/20 text-amber-400', rowCls: 'bg-amber-500/15 text-amber-400' };
+  }
+
   function syncTopToolbarToActivePane() {
     const p = getActivePane();
-    const isUpbit = String(p.symbol).startsWith('KRW-');
-    document.getElementById('top-active-symbol').textContent = p.symbol;
+    const meta = getSymbolBadgeMeta(p.symbol);
+    document.getElementById('top-active-symbol').textContent = displaySymCode(p.symbol);
     const typeEl = document.getElementById('top-active-type');
     if (typeEl) {
-      typeEl.textContent = isUpbit ? 'UPBIT' : 'BINANCE';
-      typeEl.className = isUpbit
-        ? 'text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold'
-        : 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold';
+      typeEl.textContent = meta.short;
+      typeEl.className = `text-[10px] px-1.5 py-0.5 rounded ${meta.cls} font-bold`;
     }
 
     document.querySelectorAll('#top-tf-bar [data-tf]').forEach((b) => {
@@ -779,9 +1181,9 @@
   function renderWatchlistDetail() {
     const p = getActivePane();
     const tk = state.tickerMap[p.symbol];
-    const isUpbit = String(p.symbol).startsWith('KRW-');
-    document.getElementById('wld-sym').textContent = p.symbol;
-    document.getElementById('wld-name').textContent = `${p.name} · ${isUpbit ? '업비트 원화마켓' : 'Binance Spot'}`;
+    const meta = getSymbolBadgeMeta(p.symbol);
+    document.getElementById('wld-sym').textContent = displaySymCode(p.symbol);
+    document.getElementById('wld-name').textContent = `${p.name} · ${meta.marketDesc}`;
     document.getElementById('wld-price').textContent = tk ? fmtSymPrice(p.symbol, tk.price) : '--';
     const chgEl = document.getElementById('wld-chg');
     if (tk) {
@@ -799,22 +1201,40 @@
     const activePane = getActivePane();
     const list = state.watchlist.filter((w) => {
       if (state.wlFilter === 'all') return true;
-      const isUpbit = String(w.symbol).startsWith('KRW-');
-      return state.wlFilter === 'upbit' ? isUpbit : !isUpbit;
+      if (state.wlFilter === 'stock') return isStockSymbol(w.symbol);
+      if (state.wlFilter === 'upbit') return isUpbitSymbol(w.symbol);
+      return !isUpbitSymbol(w.symbol) && !isStockSymbol(w.symbol);
     });
+
+    if (list.length === 0) {
+      const emptyLabel = state.wlFilter === 'stock' ? '추가된 주식 종목이 없습니다.' : '해당 탭에 등록된 종목이 없습니다.';
+      container.innerHTML = `
+        <div class="p-4 text-center space-y-2.5">
+          <div class="text-xs text-[#787b86]">${emptyLabel}<br>국내(삼성전자 등) 및 미국 주식(NVDA 등)을 자유롭게 추가해 보세요.</div>
+          <button type="button" id="btn-empty-add-sym" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold">
+            + 종목 검색 및 추가
+          </button>
+        </div>
+      `;
+      container.querySelector('#btn-empty-add-sym')?.addEventListener('click', () => {
+        document.getElementById('btn-add-symbol-wl')?.click();
+      });
+      renderWatchlistDetail();
+      return;
+    }
 
     container.innerHTML = list
       .map((w) => {
         const tk = state.tickerMap[w.symbol];
         const isAct = activePane.symbol === w.symbol;
         const pct = tk ? tk.pct : null;
-        const isUpbit = String(w.symbol).startsWith('KRW-');
+        const meta = getSymbolBadgeMeta(w.symbol);
         return `
         <div class="tv-wl-row group ${isAct ? 'active' : ''}" data-wlsym="${w.symbol}">
           <div class="min-w-0 pr-2">
             <div class="flex items-center gap-1.5">
-              <span class="font-mono-num text-xs font-extrabold text-white truncate">${w.symbol}</span>
-              <span class="text-[9px] px-1 rounded ${isUpbit ? 'bg-cyan-500/15 text-cyan-400' : 'bg-amber-500/15 text-amber-400'} font-bold">${isUpbit ? '업비트' : 'USDT'}</span>
+              <span class="font-mono-num text-xs font-extrabold text-white truncate">${displaySymCode(w.symbol)}</span>
+              <span class="text-[9px] px-1 rounded ${meta.rowCls} font-bold whitespace-nowrap">${meta.rowShort || meta.short}</span>
             </div>
             <div class="text-[10px] text-[#787b86] truncate">${w.name}</div>
           </div>
@@ -848,9 +1268,9 @@
         e.stopPropagation();
         const sym = btn.getAttribute('data-delwl');
         state.watchlist = state.watchlist.filter((x) => x.symbol !== sym);
-        saveJson(LS_WATCHLIST, state.watchlist);
+        saveWorkspaceState(false);
         renderWatchlist();
-        toast(`${sym} 관심종목에서 제거됨`);
+        toast(`${displaySymCode(sym)} 관심종목에서 제거됨`);
       });
     });
 
@@ -893,7 +1313,7 @@
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.getAttribute('data-delalert'), 10);
         state.alerts.splice(idx, 1);
-        saveJson(LS_ALERTS, state.alerts);
+        saveWorkspaceState(false);
         renderAlertsList();
       });
     });
@@ -954,7 +1374,7 @@
     hostEl.innerHTML = `
       <div class="relative flex-1 min-h-0 w-full">
         <div id="pane-hud-${paneIdx}" class="pointer-events-none absolute top-1.5 left-2 z-10 flex flex-wrap items-center gap-x-2.5 text-[11px] font-mono-num bg-[#131722]/80 px-2 py-0.5 rounded border border-[#2a2e39]/70">
-          <span class="font-extrabold text-white">${pane.symbol} · ${pane.interval.toUpperCase()}</span>
+          <span class="font-extrabold text-white">${isStockSymbol(pane.symbol) ? `${pane.name.split(' (')[0]} (${displaySymCode(pane.symbol)})` : pane.symbol} · ${pane.interval.toUpperCase()}</span>
           <span id="pane-ohlcv-${paneIdx}" class="text-slate-300">--</span>
           <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>LIVE</span>
         </div>
@@ -1023,10 +1443,14 @@
       });
       mainSeries.setData(displayCandles.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     }
-    if (String(pane.symbol).startsWith('KRW-')) {
+    if (isKrwPricedSymbol(pane.symbol)) {
       const lastClose = displayCandles[displayCandles.length - 1]?.close || 1000;
       mainSeries.applyOptions({
         priceFormat: lastClose >= 100 ? { type: 'price', precision: 0, minMove: 1 } : { type: 'price', precision: 2, minMove: 0.01 }
+      });
+    } else if (isUsStockSymbol(pane.symbol)) {
+      mainSeries.applyOptions({
+        priceFormat: { type: 'price', precision: 2, minMove: 0.01 }
       });
     }
     pane.mainSeries = mainSeries;
@@ -1137,8 +1561,14 @@
         return;
       }
       const isBull = last.close >= last.open;
-      timerEl.textContent = formatCandleRemaining(pane.interval);
-      timerEl.style.backgroundColor = isBull ? '#10b981' : '#f43f5e';
+      const utcDay = new Date().getUTCDay();
+      if (isStockSymbol(pane.symbol) && (utcDay === 0 || utcDay === 6)) {
+        timerEl.textContent = '장마감';
+        timerEl.style.backgroundColor = '#475569';
+      } else {
+        timerEl.textContent = formatCandleRemaining(pane.interval);
+        timerEl.style.backgroundColor = isBull ? '#10b981' : '#f43f5e';
+      }
       const maxTop = Math.max(20, mainEl.clientHeight - 42);
       timerEl.style.top = `${Math.min(maxTop, Math.max(16, Math.round(y + 10)))}px`;
       timerEl.classList.remove('hidden');
@@ -1322,9 +1752,9 @@
     for (let i = 0; i < count; i++) {
       const p = state.panes[i];
       if (!p || !p.symbol) continue;
-      if (String(p.symbol).startsWith('KRW-')) {
+      if (isUpbitSymbol(p.symbol)) {
         if (!krwCodes.includes(p.symbol)) krwCodes.push(p.symbol);
-      } else {
+      } else if (!isStockSymbol(p.symbol)) {
         const st = `${p.symbol.toLowerCase()}@kline_${p.interval}`;
         if (!binStreams.includes(st)) binStreams.push(st);
       }
@@ -1616,27 +2046,97 @@
   function renderQuickSymbolsModal() {
     const grid = document.getElementById('quick-symbol-grid');
     if (!grid) return;
-    grid.innerHTML = QUICK_SYMBOLS.map(
-      (s, i) => `
-      <button type="button" data-qsym="${i}" class="p-2 rounded-lg bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-left">
-        <div class="font-mono-num text-xs font-extrabold text-white truncate">${s.symbol.replace('NASDAQ:', '').replace('KRX:', '')}</div>
-        <div class="text-[10px] text-[#787b86] truncate">${s.name}</div>
+    const filtered = QUICK_SYMBOLS.filter((s) => {
+      if (state.quickCatFilter === 'stock') return isStockSymbol(s.symbol);
+      if (state.quickCatFilter === 'coin') return !isStockSymbol(s.symbol);
+      return true;
+    });
+
+    grid.innerHTML = filtered
+      .map((s) => {
+        const idx = QUICK_SYMBOLS.indexOf(s);
+        const meta = getSymbolBadgeMeta(s.symbol);
+        return `
+      <button type="button" data-qsym="${idx}" class="p-2 rounded-lg bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-left">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono-num text-xs font-extrabold text-white truncate">${displaySymCode(s.symbol)}</span>
+          <span class="text-[9px] px-1 rounded ${meta.rowCls} font-bold whitespace-nowrap">${meta.rowShort || meta.short}</span>
+        </div>
+        <div class="text-[10px] text-[#787b86] truncate mt-0.5">${s.name}</div>
       </button>
-    `
-    ).join('');
+    `;
+      })
+      .join('');
 
     grid.querySelectorAll('[data-qsym]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const item = QUICK_SYMBOLS[parseInt(btn.getAttribute('data-qsym'), 10)];
         if (!state.watchlist.some((w) => w.symbol === item.symbol)) {
           state.watchlist.unshift(item);
-          saveJson(LS_WATCHLIST, state.watchlist);
+          saveWorkspaceState(false);
         }
         selectSymbolIntoActivePane(item);
         refreshWatchlistTickers();
         document.getElementById('modal-symbol')?.classList.add('hidden');
       });
     });
+  }
+
+  async function resolveSubmittedSymbol(rawType, rawCode, customName) {
+    const trimmed = String(rawCode || '').trim();
+    const upper = trimmed.toUpperCase();
+
+    // Auto-detect Korean stock names, 6-digit codes, or explicit stock types
+    const preset = findStockPreset(trimmed);
+    const hasHangul = /[가-힣]/.test(trimmed);
+    const isSixDigit = /^\d{6}$/.test(upper);
+
+    if (rawType === 'kr_stock' || rawType === 'us_stock' || isSixDigit || hasHangul || upper.startsWith('KRX:') || upper.startsWith('US:')) {
+      if (preset) {
+        return {
+          symbol: preset.symbol,
+          name: customName || preset.name,
+          type: preset.type
+        };
+      }
+      // Try live search API for any of the 2,600+ KRX / US stocks & ETFs
+      try {
+        const r = await fetch(`/api/stock?mode=search&q=${encodeURIComponent(trimmed)}`);
+        if (r.ok) {
+          const j = await r.json();
+          if (Array.isArray(j?.items) && j.items.length > 0) {
+            const preferred =
+              rawType === 'kr_stock'
+                ? j.items.find((x) => x.type === 'kr_stock') || j.items[0]
+                : rawType === 'us_stock'
+                ? j.items.find((x) => x.type === 'us_stock') || j.items[0]
+                : j.items[0];
+            return {
+              symbol: preferred.symbol,
+              name: customName || preferred.name,
+              type: preferred.type
+            };
+          }
+        }
+      } catch {}
+
+      if (isSixDigit || rawType === 'kr_stock' || upper.startsWith('KRX:')) {
+        const code = upper.replace(/^KRX:/, '');
+        return { symbol: `KRX:${code}`, name: customName || `${code} (국내주식)`, type: 'kr_stock' };
+      }
+      const ticker = upper.replace(/^(US|NASDAQ|NYSE|AMEX):/, '');
+      return { symbol: `US:${ticker}`, name: customName || `${ticker} (미국주식)`, type: 'us_stock' };
+    }
+
+    if (rawType === 'upbit' || upper.startsWith('KRW-')) {
+      const clean = upper.replace(/^KRW-/, '').replace(/USDT$/, '');
+      const sym = `KRW-${clean}`;
+      return { symbol: sym, name: customName || `${clean} (업비트 KRW)`, type: 'upbit' };
+    }
+
+    const clean = upper.replace(/^KRW-/, '').replace(/USDT$/, '');
+    const sym = `${clean}USDT`;
+    return { symbol: sym, name: customName || `${clean} (Binance USDT)`, type: 'binance' };
   }
 
   function bindEvents() {
@@ -1647,42 +2147,142 @@
       });
     });
 
-    // Open Symbol Modal
+    // Open Symbol Modal (Auto-matches active watchlist filter tab!)
     const openSymModal = () => {
+      const typeSel = document.getElementById('custom-sym-type');
+      if (typeSel) {
+        if (state.wlFilter === 'stock') typeSel.value = 'kr_stock';
+        else if (state.wlFilter === 'upbit') typeSel.value = 'upbit';
+        else if (state.wlFilter === 'binance') typeSel.value = 'binance';
+      }
+      if (state.wlFilter === 'stock') state.quickCatFilter = 'stock';
+      else if (state.wlFilter === 'upbit' || state.wlFilter === 'binance') state.quickCatFilter = 'coin';
+      else state.quickCatFilter = 'all';
+
+      document.querySelectorAll('#quick-sym-cat-tabs [data-qcat]').forEach((b) => {
+        const act = b.getAttribute('data-qcat') === state.quickCatFilter;
+        b.className = act ? 'px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400' : 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white';
+      });
+      document.getElementById('stock-live-suggest')?.classList.add('hidden');
       renderQuickSymbolsModal();
       document.getElementById('modal-symbol')?.classList.remove('hidden');
+      setTimeout(() => document.getElementById('custom-sym-code')?.focus(), 40);
     };
     document.getElementById('btn-symbol-search')?.addEventListener('click', openSymModal);
     document.getElementById('btn-add-symbol-wl')?.addEventListener('click', openSymModal);
 
-    // Custom Coin Form (Binance USDT & Upbit KRW)
-    document.getElementById('form-add-custom-symbol')?.addEventListener('submit', (e) => {
+    document.querySelectorAll('#quick-sym-cat-tabs [data-qcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.quickCatFilter = btn.getAttribute('data-qcat');
+        document.querySelectorAll('#quick-sym-cat-tabs [data-qcat]').forEach((b) => {
+          const act = b === btn;
+          b.className = act ? 'px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400' : 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white';
+        });
+        renderQuickSymbolsModal();
+      });
+    });
+
+    // Live Stock Autocomplete Suggestions (Local Catalog + /api/stock?mode=search)
+    let suggestTimer = null;
+    const codeInputEl = document.getElementById('custom-sym-code');
+    const suggestBoxEl = document.getElementById('stock-live-suggest');
+    const renderSuggestItems = (items) => {
+      if (!suggestBoxEl) return;
+      if (!items || items.length === 0) {
+        suggestBoxEl.classList.add('hidden');
+        suggestBoxEl.innerHTML = '';
+        return;
+      }
+      suggestBoxEl.innerHTML = items
+        .slice(0, 8)
+        .map((it, idx) => {
+          const meta = getSymbolBadgeMeta(it.symbol);
+          return `
+          <button type="button" data-sugidx="${idx}" class="w-full px-3 py-2 text-left hover:bg-[#2a2e39] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-xs font-extrabold text-white">${it.name}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <span class="font-mono-num text-[11px] font-bold text-slate-300">${displaySymCode(it.symbol)}</span>
+              <span class="text-[9px] px-1 rounded ${meta.rowCls} font-bold">${meta.short}</span>
+            </div>
+          </button>`;
+        })
+        .join('');
+      suggestBoxEl.classList.remove('hidden');
+      suggestBoxEl.querySelectorAll('[data-sugidx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = items[parseInt(btn.getAttribute('data-sugidx'), 10)];
+          if (!picked) return;
+          if (!state.watchlist.some((w) => w.symbol === picked.symbol)) {
+            state.watchlist.unshift({ symbol: picked.symbol, name: picked.name, type: picked.type });
+            saveWorkspaceState(false);
+          }
+          selectSymbolIntoActivePane({ symbol: picked.symbol, name: picked.name, type: picked.type });
+          refreshWatchlistTickers();
+          suggestBoxEl.classList.add('hidden');
+          document.getElementById('form-add-custom-symbol')?.reset();
+          document.getElementById('modal-symbol')?.classList.add('hidden');
+          toast(`${picked.name} 추가 및 차트 열기 완료!`);
+        });
+      });
+    };
+
+    codeInputEl?.addEventListener('input', () => {
+      clearTimeout(suggestTimer);
+      const q = codeInputEl.value.trim();
+      const selType = document.getElementById('custom-sym-type')?.value || 'binance';
+      const isStockQuery = selType === 'kr_stock' || selType === 'us_stock' || /[가-힣]/.test(q) || /^\d{3,6}$/.test(q);
+      if (!q || !isStockQuery) {
+        renderSuggestItems([]);
+        return;
+      }
+      const qUp = q.toUpperCase();
+      const localMatches = STOCK_PRESET_CATALOG.filter(
+        (it) =>
+          it.code.toUpperCase().includes(qUp) ||
+          it.name.toUpperCase().includes(qUp) ||
+          it.aliases.some((a) => a.toUpperCase().includes(qUp))
+      );
+      renderSuggestItems(localMatches);
+
+      suggestTimer = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/stock?mode=search&q=${encodeURIComponent(q)}`);
+          if (!r.ok) return;
+          const j = await r.json();
+          if (Array.isArray(j?.items) && j.items.length > 0 && codeInputEl.value.trim() === q) {
+            const seen = new Set();
+            const merged = [...j.items, ...localMatches].filter((x) => {
+              if (seen.has(x.symbol)) return false;
+              seen.add(x.symbol);
+              return true;
+            });
+            renderSuggestItems(merged);
+          }
+        } catch {}
+      }, 220);
+    });
+
+    // Custom Coin & Stock Form (Binance USDT, Upbit KRW, KRX Stock, US Stock/ETF)
+    document.getElementById('form-add-custom-symbol')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const rawType = document.getElementById('custom-sym-type').value;
-      const code = document.getElementById('custom-sym-code').value.trim().toUpperCase();
+      const rawCode = document.getElementById('custom-sym-code').value.trim();
       const customName = document.getElementById('custom-sym-name').value.trim();
-      if (!code) return;
+      if (!rawCode) return;
 
-      let item;
-      if (rawType === 'upbit' || code.startsWith('KRW-')) {
-        const clean = code.replace(/^KRW-/, '').replace(/USDT$/, '');
-        const sym = `KRW-${clean}`;
-        item = { symbol: sym, name: customName || `${clean} (업비트 KRW)`, type: 'upbit' };
-      } else {
-        const clean = code.replace(/^KRW-/, '').replace(/USDT$/, '');
-        const sym = `${clean}USDT`;
-        item = { symbol: sym, name: customName || `${clean} (Binance USDT)`, type: 'binance' };
-      }
-
+      const item = await resolveSubmittedSymbol(rawType, rawCode, customName);
       if (!state.watchlist.some((w) => w.symbol === item.symbol)) {
         state.watchlist.unshift(item);
-        saveJson(LS_WATCHLIST, state.watchlist);
+        saveWorkspaceState(false);
       }
       selectSymbolIntoActivePane(item);
       refreshWatchlistTickers();
+      suggestBoxEl?.classList.add('hidden');
       e.target.reset();
       document.getElementById('modal-symbol')?.classList.add('hidden');
-      toast(`${item.symbol} 추가 및 차트 열기 완료!`);
+      toast(`${item.name} 추가 및 차트 열기 완료!`);
     });
 
     // Timeframe Bar
@@ -1801,7 +2401,7 @@
       const tk = state.tickerMap[sym];
       if (tk) {
         const rawTarget = tk.price * 1.02;
-        document.getElementById('alert-price').value = String(sym).startsWith('KRW-') ? Math.round(rawTarget) : Number(rawTarget.toFixed(2));
+        document.getElementById('alert-price').value = isKrwPricedSymbol(sym) ? Math.round(rawTarget) : Number(rawTarget.toFixed(2));
       }
       document.getElementById('modal-alert')?.classList.remove('hidden');
     };
@@ -1816,7 +2416,7 @@
       const memo = document.getElementById('alert-memo').value.trim();
       if (!price || isNaN(price)) return;
       state.alerts.unshift({ symbol, cond, price, memo, triggered: false });
-      saveJson(LS_ALERTS, state.alerts);
+      saveWorkspaceState(false);
       renderAlertsList();
       document.getElementById('modal-alert')?.classList.add('hidden');
       toast(`${symbol} ${fmtSymPrice(symbol, price)} 알림 등록 완료!`);
@@ -1852,12 +2452,14 @@
 
     document.getElementById('btn-export-backup')?.addEventListener('click', () => {
       saveWorkspaceState(false);
+      const uid = state.currentUid || getCurrentAccount().uid;
       const bundle = {
         exportedAt: new Date().toISOString(),
+        account: getCurrentAccount().displayName,
         watchlist: state.watchlist,
         alerts: state.alerts,
         drawingsBySymbol: state.drawingsBySymbol,
-        workspace: loadJson(LS_WORKSPACE, null)
+        workspace: loadJson(keyWorkspace(uid), null)
       };
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1878,22 +2480,9 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed.watchlist)) {
-            state.watchlist = parsed.watchlist;
-            saveJson(LS_WATCHLIST, state.watchlist);
-          }
-          if (Array.isArray(parsed.alerts)) {
-            state.alerts = parsed.alerts;
-            saveJson(LS_ALERTS, state.alerts);
-          }
-          if (parsed.drawingsBySymbol && typeof parsed.drawingsBySymbol === 'object') {
-            state.drawingsBySymbol = parsed.drawingsBySymbol;
-            saveJson(LS_DRAWINGS, state.drawingsBySymbol);
-          }
-          if (parsed.workspace) {
-            saveJson(LS_WORKSPACE, parsed.workspace);
-            restoreWorkspaceState();
-          }
+          const uid = state.currentUid || getCurrentAccount().uid;
+          applyCloudBundle(parsed, uid);
+          saveWorkspaceState(false);
           renderWatchlist();
           renderAlertsList();
           renderMultiChartGrid();
@@ -1951,25 +2540,33 @@
   document.addEventListener('DOMContentLoaded', () => {
     const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } })();
     applyTheme(savedTheme, false);
-    restoreWorkspaceState();
+    const acc = getCurrentAccount();
+    loadAccountWorkspaceIntoMemory(acc);
     bindEvents();
     renderWatchlist();
     renderAlertsList();
     renderMultiChartGrid();
     refreshWatchlistTickers();
-    pullWorkspaceFromGitHub(true);
+    if (acc.loggedIn) {
+      pullAccountWorkspaceFromFirestore(acc.uid, true);
+    }
 
-    // Sync theme in real time with parent CrytoPnL page
+    // Sync theme & login account switches in real time with parent CrytoPnL page
     window.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'CRYTOPNL_THEME') {
         applyTheme(e.data.theme, true);
+      } else if (e.data && e.data.type === 'CRYTOPNL_AUTH_CHANGED') {
+        reloadForCurrentAccount();
       }
     });
     window.addEventListener('storage', (e) => {
       if (e.key === THEME_KEY && e.newValue) {
         applyTheme(e.newValue, true);
+      } else if (e.key === 'crytopnl_user' || e.key === 'coinhub_user') {
+        reloadForCurrentAccount();
       }
     });
+    window.addEventListener('focus', () => reloadForCurrentAccount());
 
     setInterval(refreshWatchlistTickers, 15000);
     setInterval(pulseVisibleKrwTickers, 3000);
