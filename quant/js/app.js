@@ -157,16 +157,7 @@
   }
 
   function renderHeroAndTargets() {
-    const a = isKrw
-      ? window.BTCIndicators.runFullQuantAnalysis({
-          activeCandles: candles,
-          dailyCandles: state.marketData.dailyCandles,
-          weeklyCandles: state.marketData.weeklyCandles,
-          onchain: state.marketData.onchain,
-          derivatives: state.marketData.derivatives,
-          ticker: state.marketData.ticker
-        })
-      : state.analysis;
+    const a = state.analysis;
     if (!a) return;
 
     const tfLabels = { '15m': '15M 초단타', '1h': '1H 단타/스캘핑', '4h': '4H 단기 스윙', '1d': '1D 일봉 스윙', '1w': '1W 주봉 거시' };
@@ -736,16 +727,7 @@
   }
 
   function renderOnChainSection() {
-    const a = isKrw
-      ? window.BTCIndicators.runFullQuantAnalysis({
-          activeCandles: candles,
-          dailyCandles: state.marketData.dailyCandles,
-          weeklyCandles: state.marketData.weeklyCandles,
-          onchain: state.marketData.onchain,
-          derivatives: state.marketData.derivatives,
-          ticker: state.marketData.ticker
-        })
-      : state.analysis;
+    const a = state.analysis;
     const { onchain, derivatives } = state.marketData;
     const hr = a.onchainMetrics.hashRibbons;
 
@@ -885,16 +867,7 @@
   }
 
   function renderFractalSection() {
-    const a = isKrw
-      ? window.BTCIndicators.runFullQuantAnalysis({
-          activeCandles: candles,
-          dailyCandles: state.marketData.dailyCandles,
-          weeklyCandles: state.marketData.weeklyCandles,
-          onchain: state.marketData.onchain,
-          derivatives: state.marketData.derivatives,
-          ticker: state.marketData.ticker
-        })
-      : state.analysis;
+    const a = state.analysis;
     const fractals = a.fractals || [];
     const tabsEl = document.getElementById('fractal-tabs');
     const wrapEl = document.getElementById('fractal-chart-wrap');
@@ -1175,7 +1148,7 @@
         state.subpane = sub;
         document.querySelectorAll('#subpane-tabs [data-sub]').forEach((b) => b.classList.toggle('active', b === btn));
         if (state.marketData && state.analysis) {
-          renderSubPane(state.marketData.activeCandles, state.analysis);
+          renderChart();
         }
       });
     });

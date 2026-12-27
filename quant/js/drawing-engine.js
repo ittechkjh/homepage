@@ -9,7 +9,8 @@ window.QuantDrawingEngine = (function () {
     {
       id: 'cursor_group',
       tools: [
-        { id: 'cursor', label: '선택 / 크로스헤어', icon: 'mouse-pointer-2', pts: 0, desc: '작도 클릭 선택 · 드래그 이동 · 차트 탐색' }
+        { id: 'cursor', label: '선택 / 이동 (우클릭 삭제)', icon: 'mouse-pointer-2', pts: 0, desc: '작도 클릭 선택 · 드래그 이동 · 우클릭 즉시 삭제' },
+        { id: 'eraser', label: '지우개 (클릭 개별 삭제)', icon: 'eraser', pts: 0, desc: '지우고 싶은 선·도형을 클릭하여 즉시 삭제' }
       ]
     },
     {
@@ -236,6 +237,9 @@ window.QuantDrawingEngine = (function () {
       }
 
       html += `
+        <button type="button" class="qd-tool-btn ${st.activeTool === 'eraser' ? 'active text-rose-400' : ''}" data-act="eraser" title="지우개 (그려진 선·도형 클릭 개별 삭제 / 선택 도형 즉시 삭제)">
+          <i data-lucide="eraser" class="w-4 h-4"></i>
+        </button>
         <button type="button" class="qd-tool-btn hover:text-rose-400" data-act="clear" title="현재 차트 작도 전체 삭제">
           <i data-lucide="trash-2" class="w-4 h-4"></i>
         </button>
@@ -316,6 +320,7 @@ window.QuantDrawingEngine = (function () {
           else if (act === 'lock') controller.toggleLock();
           else if (act === 'hide') controller.toggleHide();
           else if (act === 'undo') controller.undo();
+          else if (act === 'eraser') controller.triggerEraser();
           else if (act === 'clear') controller.clearActive();
           else if (act === 'log' && opts.onToggleLog) {
             opts.onToggleLog();
@@ -409,21 +414,25 @@ window.QuantDrawingEngine = (function () {
       if (getComputedStyle(containerEl).position === 'static') {
         containerEl.style.position = 'relative';
       }
+      const outerEl = containerEl.parentElement && getComputedStyle(containerEl.parentElement).position !== 'static'
+        ? containerEl.parentElement
+        : containerEl;
 
       const canvas = document.createElement('canvas');
       canvas.className = 'qd-overlay-canvas';
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;';
       containerEl.appendChild(canvas);
 
-      // Floating Selection Style Bar
+      // Mount Floating Selection Style Bar & Hint Pill on outerEl so LightweightCharts never swallows clicks
       const styleBar = document.createElement('div');
       styleBar.className = 'qd-floating-stylebar hidden';
-      containerEl.appendChild(styleBar);
+      styleBar.style.display = 'none';
+      outerEl.appendChild(styleBar);
 
-      // Hint Pill
       const hintEl = document.createElement('div');
       hintEl.className = 'qd-hint-pill hidden';
-      containerEl.appendChild(hintEl);
+      hintEl.style.display = 'none';
+      outerEl.appendChild(hintEl);
 
       const undoStack = [];
       let selectedId = null;
@@ -538,20 +547,24 @@ window.QuantDrawingEngine = (function () {
       function updateHintPill() {
         if (!isActivePane() || state.activeTool === 'cursor') {
           hintEl.classList.add('hidden');
+          hintEl.style.display = 'none';
           return;
         }
         const def = TOOL_MAP[state.activeTool];
         if (!def) {
           hintEl.classList.add('hidden');
+          hintEl.style.display = 'none';
           return;
         }
         const curPts = draft ? draft.points.length : 0;
         let msg = `${def.label}: `;
-        if (def.pts === -1) msg += '마우스를 누른 채 드래그하여 그리세요 (ESC 취소)';
+        if (state.activeTool === 'eraser') msg = '지우개 모드: 삭제할 선이나 도형을 클릭하세요 (ESC 종료)';
+        else if (def.pts === -1) msg += '마우스를 누른 채 드래그하여 그리세요 (ESC 취소)';
         else if (def.pts === 1) msg += '차트에서 원하는 위치를 클릭하세요';
         else msg += `${curPts + 1}번째 지점을 클릭하세요 (${curPts}/${def.pts}) · ESC 취소`;
         hintEl.textContent = msg;
         hintEl.classList.remove('hidden');
+        hintEl.style.display = 'block';
       }
 
       function updateFloatingStyleBar() {
@@ -559,9 +572,12 @@ window.QuantDrawingEngine = (function () {
         const obj = store && Array.isArray(store.objects) ? store.objects.find((o) => o.id === selectedId) : null;
         if (!obj || state.hidden || !isActivePane()) {
           styleBar.classList.add('hidden');
+          styleBar.style.display = 'none';
+          styleBar.innerHTML = '';
           return;
         }
         styleBar.classList.remove('hidden');
+        styleBar.style.display = 'flex';
         styleBar.innerHTML = `
           <div class="flex items-center gap-1">
             ${PALETTE_COLORS.map(
@@ -580,13 +596,22 @@ window.QuantDrawingEngine = (function () {
           <button type="button" data-sdash="1" class="qd-mini-btn ${obj.dash ? 'active' : ''}" title="점선 / 실선 전환">점선</button>
           ${obj.type === 'text' ? `<button type="button" data-sedit="1" class="qd-mini-btn" title="텍스트 내용 수정">수정</button>` : ''}
           <div class="qd-bar-sep"></div>
-          <button type="button" data-sdel="1" class="qd-mini-btn text-rose-400 hover:text-rose-300" title="선택 작도 삭제 (Delete)">삭제</button>
+          <button type="button" data-sdel="1" class="qd-mini-btn text-rose-400 hover:text-rose-300 font-extrabold" title="선택 작도 즉시 삭제 (Delete / 우클릭)">✕ 삭제</button>
         `;
 
+        const bindBtn = (el, fn) => {
+          if (!el) return;
+          const handler = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            fn();
+          };
+          el.addEventListener('mousedown', handler);
+          el.addEventListener('touchstart', handler, { passive: false });
+        };
+
         styleBar.querySelectorAll('[data-scol]').forEach((b) => {
-          b.addEventListener('mousedown', (e) => e.stopPropagation());
-          b.addEventListener('click', (e) => {
-            e.stopPropagation();
+          bindBtn(b, () => {
             pushUndo();
             obj.color = b.getAttribute('data-scol');
             state.strokeColor = obj.color;
@@ -597,9 +622,7 @@ window.QuantDrawingEngine = (function () {
         });
 
         styleBar.querySelectorAll('[data-swid]').forEach((b) => {
-          b.addEventListener('mousedown', (e) => e.stopPropagation());
-          b.addEventListener('click', (e) => {
-            e.stopPropagation();
+          bindBtn(b, () => {
             pushUndo();
             obj.width = parseFloat(b.getAttribute('data-swid'));
             state.strokeWidth = obj.width;
@@ -609,9 +632,7 @@ window.QuantDrawingEngine = (function () {
           });
         });
 
-        styleBar.querySelector('[data-sdash]')?.addEventListener('mousedown', (e) => e.stopPropagation());
-        styleBar.querySelector('[data-sdash]')?.addEventListener('click', (e) => {
-          e.stopPropagation();
+        bindBtn(styleBar.querySelector('[data-sdash]'), () => {
           pushUndo();
           obj.dash = !obj.dash;
           saveNow();
@@ -619,9 +640,7 @@ window.QuantDrawingEngine = (function () {
           requestDraw();
         });
 
-        styleBar.querySelector('[data-sedit]')?.addEventListener('mousedown', (e) => e.stopPropagation());
-        styleBar.querySelector('[data-sedit]')?.addEventListener('click', (e) => {
-          e.stopPropagation();
+        bindBtn(styleBar.querySelector('[data-sedit]'), () => {
           const nextTxt = window.prompt('차트 메모 내용을 입력하세요:', obj.text || '');
           if (nextTxt !== null && nextTxt.trim()) {
             pushUndo();
@@ -631,9 +650,7 @@ window.QuantDrawingEngine = (function () {
           }
         });
 
-        styleBar.querySelector('[data-sdel]')?.addEventListener('mousedown', (e) => e.stopPropagation());
-        styleBar.querySelector('[data-sdel]')?.addEventListener('click', (e) => {
-          e.stopPropagation();
+        bindBtn(styleBar.querySelector('[data-sdel]'), () => {
           deleteSelected();
         });
       }
@@ -686,11 +703,11 @@ window.QuantDrawingEngine = (function () {
           const pts = (obj.points || []).map(pointToXY);
           if (pts.some((p) => !p)) continue;
 
-          const tol = 7;
+          const tol = 11;
           if (obj.type === 'hline') {
-            if (mx <= plotW && Math.abs(my - pts[0].y) <= tol) return { mode: 'move', obj };
+            if (mx <= plotW && Math.abs(my - pts[0].y) <= tol + 3) return { mode: 'move', obj };
           } else if (obj.type === 'hray') {
-            if (mx >= pts[0].x - tol && mx <= plotW && Math.abs(my - pts[0].y) <= tol) return { mode: 'move', obj };
+            if (mx >= pts[0].x - tol && mx <= plotW && Math.abs(my - pts[0].y) <= tol + 3) return { mode: 'move', obj };
           } else if (obj.type === 'vline') {
             if (Math.abs(mx - pts[0].x) <= tol) return { mode: 'move', obj };
           } else if (obj.type === 'trendline' || obj.type === 'arrow' || obj.type === 'ruler') {
@@ -708,7 +725,8 @@ window.QuantDrawingEngine = (function () {
             const dy = pts[2].y - (pts[0].y + (pts[1].y - pts[0].y) * ((pts[2].x - pts[0].x) / ((pts[1].x - pts[0].x) || 1)));
             if (
               distToSegment(mx, my, pts[0].x, pts[0].y, pts[1].x, pts[1].y) <= tol ||
-              distToSegment(mx, my, pts[0].x, pts[0].y + dy, pts[1].x, pts[1].y + dy) <= tol
+              distToSegment(mx, my, pts[0].x, pts[0].y + dy, pts[1].x, pts[1].y + dy) <= tol ||
+              distToSegment(mx, my, pts[0].x, pts[0].y + dy / 2, pts[1].x, pts[1].y + dy / 2) <= tol
             ) {
               return { mode: 'move', obj };
             }
@@ -1142,17 +1160,39 @@ window.QuantDrawingEngine = (function () {
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
 
-      // Mouse Interaction (Capture phase on containerEl while canvas keeps pointer-events:none so wheel zoom & pan stay 100% native!)
+      // Mouse Interaction (Capture phase on outerEl so our handler runs BEFORE Lightweight Charts!)
       function onMouseDown(e) {
         if (e.button !== 0) return;
         if (e.target && e.target.closest && e.target.closest('.qd-floating-stylebar')) return;
+        try { window.focus(); } catch (err) {}
 
         const { x, y } = getLocalMouse(e);
+        if (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight) return;
         const plotW = getPriceAreaWidth();
         if (x > plotW || y > containerEl.clientHeight - 24) return; // Allow native axis scale dragging!
 
         const pt = xyToPoint(x, y);
         cursorPt = pt;
+
+        // 0. Eraser Mode: Click any drawn object to delete it immediately
+        if (state.activeTool === 'eraser') {
+          const hit = hitTest(x, y);
+          if (hit) {
+            e.stopPropagation();
+            e.preventDefault();
+            const store = getStore();
+            const idx = store && Array.isArray(store.objects) ? store.objects.findIndex((o) => o.id === hit.obj.id) : -1;
+            if (idx >= 0) {
+              pushUndo();
+              store.objects.splice(idx, 1);
+              if (selectedId === hit.obj.id) selectedId = null;
+              updateFloatingStyleBar();
+              saveNow('작도가 삭제되었습니다 (Ctrl+Z 실행 취소)');
+              requestDraw();
+            }
+          }
+          return;
+        }
 
         // 1. Cursor Mode: Hit-test handles / objects for selection & dragging
         if (state.activeTool === 'cursor') {
@@ -1307,6 +1347,9 @@ window.QuantDrawingEngine = (function () {
         if (draft) {
           requestDraw();
           containerEl.style.cursor = 'crosshair';
+        } else if (state.activeTool === 'eraser') {
+          const hit = hitTest(x, y);
+          containerEl.style.cursor = hit ? 'pointer' : 'not-allowed';
         } else if (state.activeTool !== 'cursor') {
           containerEl.style.cursor = 'crosshair';
         } else {
@@ -1344,10 +1387,38 @@ window.QuantDrawingEngine = (function () {
         }
       }
 
-      containerEl.addEventListener('mousedown', onMouseDown, true);
-      containerEl.addEventListener('mousemove', onMouseMove, true);
+      function onContextMenu(e) {
+        const { x, y } = getLocalMouse(e);
+        if (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight) return;
+        if (draft) {
+          e.preventDefault();
+          e.stopPropagation();
+          draft = null;
+          requestDraw();
+          return;
+        }
+        const hit = hitTest(x, y);
+        if (hit) {
+          e.preventDefault();
+          e.stopPropagation();
+          const store = getStore();
+          const idx = store && Array.isArray(store.objects) ? store.objects.findIndex((o) => o.id === hit.obj.id) : -1;
+          if (idx >= 0) {
+            pushUndo();
+            store.objects.splice(idx, 1);
+            if (selectedId === hit.obj.id) selectedId = null;
+            updateFloatingStyleBar();
+            saveNow('우클릭: 작도가 삭제되었습니다 (Ctrl+Z 실행 취소)');
+            requestDraw();
+          }
+        }
+      }
+
+      outerEl.addEventListener('mousedown', onMouseDown, true);
+      outerEl.addEventListener('mousemove', onMouseMove, true);
+      outerEl.addEventListener('contextmenu', onContextMenu, true);
       window.addEventListener('mouseup', onMouseUp);
-      containerEl.addEventListener('dblclick', onDblClick, true);
+      outerEl.addEventListener('dblclick', onDblClick, true);
 
       // Re-draw synchronously whenever Lightweight Charts pans, zooms, or resizes
       chart.timeScale().subscribeVisibleLogicalRangeChange(requestDraw);
@@ -1358,6 +1429,7 @@ window.QuantDrawingEngine = (function () {
       const api = {
         requestDraw,
         isActivePane,
+        hasSelection: () => Boolean(selectedId),
         cancelDraftOrSelection() {
           if (draft) {
             draft = null;
@@ -1410,10 +1482,11 @@ window.QuantDrawingEngine = (function () {
           requestDraw();
         },
         destroy() {
-          containerEl.removeEventListener('mousedown', onMouseDown, true);
-          containerEl.removeEventListener('mousemove', onMouseMove, true);
+          outerEl.removeEventListener('mousedown', onMouseDown, true);
+          outerEl.removeEventListener('mousemove', onMouseMove, true);
+          outerEl.removeEventListener('contextmenu', onContextMenu, true);
           window.removeEventListener('mouseup', onMouseUp);
-          containerEl.removeEventListener('dblclick', onDblClick, true);
+          outerEl.removeEventListener('dblclick', onDblClick, true);
           ro.disconnect();
           canvas.remove();
           styleBar.remove();
@@ -1459,9 +1532,26 @@ window.QuantDrawingEngine = (function () {
         const att = getFocusedAttachment();
         if (att) att.undo();
       },
+      triggerEraser() {
+        const att = getFocusedAttachment();
+        if (att && att.hasSelection && att.hasSelection()) {
+          att.deleteSelected();
+          return;
+        }
+        state.activeTool = state.activeTool === 'eraser' ? 'cursor' : 'eraser';
+        attachments.forEach((a) => a.cancelDraftOrSelection());
+        if (options.onToast) {
+          options.onToast(state.activeTool === 'eraser' ? '지우개 모드: 삭제할 선·도형을 클릭하세요' : '지우개 모드 종료');
+        }
+        notifyUi();
+      },
       clearActive() {
         const att = getFocusedAttachment();
         if (att) att.clearAll();
+        if (state.activeTool !== 'cursor') {
+          state.activeTool = 'cursor';
+          notifyUi();
+        }
       },
       attachPane
     };

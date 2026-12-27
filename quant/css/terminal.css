@@ -488,12 +488,18 @@ html.light-theme .qd-flyout-item.active {
   color: #0284c7;
 }
 
+.qd-floating-stylebar.hidden,
+.qd-hint-pill.hidden {
+  display: none !important;
+}
+
 .qd-floating-stylebar {
   position: absolute;
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 20;
+  z-index: 35;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 6px;
