@@ -8984,7 +8984,7 @@ function initQuantProTab(targetMode) {
       } catch (e) {}
     });
   }
-  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal' : '/quant/';
+  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal?v=20261227_06' : '/quant/?v=20261227_06';
   const currentAttr = frame.getAttribute('src');
   if (!currentAttr) {
     updateQuantProModeButtons(targetMode === 'terminal' ? 'terminal' : 'dashboard');
@@ -8997,9 +8997,24 @@ function initQuantProTab(targetMode) {
 }
 window.initQuantProTab = initQuantProTab;
 
+window.addEventListener('keydown', (e) => {
+  if (window.currentActiveTabId !== 'quant-pro') return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
+    const frame = document.getElementById('quant-pro-frame');
+    if (frame && frame.contentWindow) {
+      e.preventDefault();
+      try {
+        frame.contentWindow.postMessage({ type: 'CRYTOPNL_DRAW_KEY', key: e.key, ctrlKey: Boolean(e.ctrlKey || e.metaKey) }, '*');
+      } catch (err) {}
+    }
+  }
+});
+
 function switchQuantProMode(mode) {
   const frame = document.getElementById('quant-pro-frame');
-  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261227_05' : '/quant/?v=20261227_05';
+  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261227_06' : '/quant/?v=20261227_06';
   updateQuantProModeButtons(mode);
   if (frame) {
     let curPath = '';

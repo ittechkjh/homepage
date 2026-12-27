@@ -371,12 +371,8 @@ window.QuantDrawingEngine = (function () {
       attachments.forEach((att) => att.requestDraw());
     }
 
-    // Global keyboard shortcuts (ESC to cancel/cursor, Delete/Backspace to remove selected, Ctrl+Z undo)
-    window.addEventListener('keydown', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (e.key === 'Escape') {
+    function handleGlobalDrawKey(key, ctrlOrMeta) {
+      if (key === 'Escape') {
         let handled = false;
         attachments.forEach((att) => {
           if (att.cancelDraftOrSelection()) handled = true;
@@ -386,21 +382,49 @@ window.QuantDrawingEngine = (function () {
           handled = true;
         }
         if (handled) notifyUi();
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        attachments.forEach((att) => att.deleteSelected());
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
+        return handled;
+      }
+      if (key === 'Delete' || key === 'Backspace') {
+        let deleted = false;
+        attachments.forEach((att) => {
+          if (att.deleteSelected()) deleted = true;
+        });
+        return deleted;
+      }
+      if (ctrlOrMeta && String(key).toLowerCase() === 'z') {
         const activeAtt = getFocusedAttachment();
         if (activeAtt) activeAtt.undo();
+        return true;
+      }
+      return false;
+    }
+
+    // Global keyboard shortcuts (ESC to cancel/cursor, Delete/Backspace to remove selected, Ctrl+Z undo)
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+
+      if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
+        const didHandle = handleGlobalDrawKey(e.key, Boolean(e.ctrlKey || e.metaKey));
+        if (didHandle) e.preventDefault();
+      }
+    });
+
+    // Receive forwarded Delete/Backspace/Escape/Ctrl+Z keys from parent CrytoPnL frame
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'CRYTOPNL_DRAW_KEY') {
+        handleGlobalDrawKey(e.data.key, Boolean(e.data.ctrlKey));
       }
     });
 
     function getFocusedAttachment() {
-      let chosen = null;
+      let withSelection = null;
+      let active = null;
       attachments.forEach((att) => {
-        if (!chosen || att.isActivePane()) chosen = att;
+        if (!withSelection && att.hasSelection && att.hasSelection()) withSelection = att;
+        if (!active && att.isActivePane && att.isActivePane()) active = att;
       });
-      return chosen;
+      return withSelection || active || Array.from(attachments)[0] || null;
     }
 
     /**
@@ -427,6 +451,10 @@ window.QuantDrawingEngine = (function () {
       const outerEl = containerEl.parentElement && getComputedStyle(containerEl.parentElement).position !== 'static'
         ? containerEl.parentElement
         : containerEl;
+      if (!outerEl.hasAttribute('tabindex')) {
+        outerEl.setAttribute('tabindex', '-1');
+        outerEl.style.outline = 'none';
+      }
 
       const canvas = document.createElement('canvas');
       canvas.className = 'qd-overlay-canvas';
@@ -437,6 +465,9 @@ window.QuantDrawingEngine = (function () {
       const styleBar = document.createElement('div');
       styleBar.className = 'qd-floating-stylebar hidden';
       styleBar.style.display = 'none';
+      ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach((evName) => {
+        styleBar.addEventListener(evName, (ev) => ev.stopPropagation());
+      });
       outerEl.appendChild(styleBar);
 
       const hintEl = document.createElement('div');
@@ -577,10 +608,30 @@ window.QuantDrawingEngine = (function () {
         hintEl.style.display = 'block';
       }
 
+      function deleteSelectedObject() {
+        if (!selectedId) return false;
+        const store = getStore();
+        if (!store || !Array.isArray(store.objects)) return false;
+        const idx = store.objects.findIndex((o) => o.id === selectedId);
+        if (idx < 0) {
+          selectedId = null;
+          updateFloatingStyleBar();
+          return false;
+        }
+        pushUndo();
+        store.objects.splice(idx, 1);
+        selectedId = null;
+        dragState = null;
+        updateFloatingStyleBar();
+        saveNow('선택한 작도가 삭제되었습니다 (Ctrl+Z 실행 취소)');
+        requestDraw();
+        return true;
+      }
+
       function updateFloatingStyleBar() {
         const store = getStore();
         const obj = store && Array.isArray(store.objects) ? store.objects.find((o) => o.id === selectedId) : null;
-        if (!obj || state.hidden || !isActivePane()) {
+        if (!obj || state.hidden) {
           styleBar.classList.add('hidden');
           styleBar.style.display = 'none';
           styleBar.innerHTML = '';
@@ -606,17 +657,23 @@ window.QuantDrawingEngine = (function () {
           <button type="button" data-sdash="1" class="qd-mini-btn ${obj.dash ? 'active' : ''}" title="점선 / 실선 전환">점선</button>
           ${obj.type === 'text' ? `<button type="button" data-sedit="1" class="qd-mini-btn" title="텍스트 내용 수정">수정</button>` : ''}
           <div class="qd-bar-sep"></div>
-          <button type="button" data-sdel="1" class="qd-mini-btn text-rose-400 hover:text-rose-300 font-extrabold" title="선택 작도 즉시 삭제 (Delete / 우클릭)">✕ 삭제</button>
+          <button type="button" data-sdel="1" class="qd-mini-btn text-rose-400 hover:text-rose-300 font-extrabold cursor-pointer" title="선택 작도 즉시 삭제 (Delete / 우클릭)">✕ 삭제</button>
         `;
 
         const bindBtn = (el, fn) => {
           if (!el) return;
+          let lastFire = 0;
           const handler = (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
+            const now = Date.now();
+            if (now - lastFire < 180) return;
+            lastFire = now;
             fn();
           };
+          el.addEventListener('pointerdown', handler);
           el.addEventListener('mousedown', handler);
+          el.addEventListener('click', handler);
           el.addEventListener('touchstart', handler, { passive: false });
         };
 
@@ -661,7 +718,7 @@ window.QuantDrawingEngine = (function () {
         });
 
         bindBtn(styleBar.querySelector('[data-sdel]'), () => {
-          deleteSelected();
+          deleteSelectedObject();
         });
       }
 
@@ -713,7 +770,11 @@ window.QuantDrawingEngine = (function () {
           const pts = (obj.points || []).map(pointToXY);
           if (pts.some((p) => !p)) continue;
 
-          const tol = 11;
+          const tol = 13;
+          // Direct hit on any anchor vertex of the object
+          for (let ap = 0; ap < pts.length; ap++) {
+            if (Math.hypot(mx - pts[ap].x, my - pts[ap].y) <= tol) return { mode: 'move', obj };
+          }
           if (obj.type === 'hline') {
             if (mx <= plotW && Math.abs(my - pts[0].y) <= tol + 3) return { mode: 'move', obj };
           } else if (obj.type === 'hray') {
@@ -757,8 +818,18 @@ window.QuantDrawingEngine = (function () {
               return { mode: 'move', obj };
             }
           } else if ((obj.type === 'fib' || obj.type === 'fibext') && pts.length >= 2) {
-            const minX = Math.min(pts[0].x, pts[1].x) - tol, maxX = Math.max(pts[0].x, pts[pts.length - 1].x, pts[1].x) + 40;
-            const minY = Math.min(...pts.map((p) => p.y)) - 20, maxY = Math.max(...pts.map((p) => p.y)) + 20;
+            const xStart = Math.min(pts[0].x, pts[1].x);
+            const maxX = obj.type === 'fib'
+              ? Math.max(pts[0].x, pts[1].x, xStart + 120) + tol
+              : Math.min(plotW, Math.max(pts[pts.length - 1].x + 160, pts[1].x + 100)) + tol;
+            const minX = Math.min(...pts.map((p) => p.x)) - tol;
+            const ys = pts.map((p) => p.y);
+            if (obj.type === 'fibext' && obj.points && obj.points.length >= 3) {
+              const extPr = obj.points[2].price + (obj.points[1].price - obj.points[0].price) * 2.618;
+              const extY = series.priceToCoordinate(extPr);
+              if (extY !== null && !isNaN(extY)) ys.push(extY);
+            }
+            const minY = Math.min(...ys) - 20, maxY = Math.max(...ys) + 20;
             if (mx >= minX && mx <= maxX && my >= minY && my <= maxY) return { mode: 'move', obj };
           } else if ((obj.type === 'longpos' || obj.type === 'shortpos') && pts.length >= 3) {
             const x1 = pts[0].x, x2 = Math.max(x1 + 50, pts[1].x);
@@ -1179,6 +1250,7 @@ window.QuantDrawingEngine = (function () {
 
         const { x, y } = getLocalMouse(e);
         if (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight) return;
+        try { outerEl.focus({ preventScroll: true }); } catch (err) {}
         const plotW = getPriceAreaWidth();
         if (x > plotW || y > containerEl.clientHeight - 24) return; // Allow native axis scale dragging!
 
@@ -1214,14 +1286,16 @@ window.QuantDrawingEngine = (function () {
             selectedId = hit.obj.id;
             updateFloatingStyleBar();
             if (!state.locked) {
-              pushUndo();
+              const storeSnap = JSON.parse(JSON.stringify((getStore() && getStore().objects) || []));
               dragState = {
                 mode: hit.mode,
                 obj: hit.obj,
                 handleIdx: hit.handleIdx,
                 startPt: pt,
                 startXY: { x, y },
-                origPoints: JSON.parse(JSON.stringify(hit.obj.points))
+                origPoints: JSON.parse(JSON.stringify(hit.obj.points)),
+                origStoreSnap: storeSnap,
+                moved: false
               };
             }
             requestDraw();
@@ -1333,6 +1407,15 @@ window.QuantDrawingEngine = (function () {
         if (dragState) {
           e.stopPropagation();
           e.preventDefault();
+          if (dragState.mode !== 'brush' && !dragState.moved) {
+            if (Math.hypot(x - dragState.startXY.x, y - dragState.startXY.y) < 2.5) return;
+            dragState.moved = true;
+            if (dragState.origStoreSnap) {
+              undoStack.push(dragState.origStoreSnap);
+              if (undoStack.length > 35) undoStack.shift();
+              dragState.origStoreSnap = null;
+            }
+          }
           if (dragState.mode === 'brush') {
             dragState.obj.points.push(cursorPt);
           } else if (dragState.mode === 'handle') {
@@ -1376,8 +1459,11 @@ window.QuantDrawingEngine = (function () {
       function onMouseUp(e) {
         if (dragState) {
           const finishBrush = dragState.mode === 'brush';
+          const didMove = Boolean(dragState.moved);
           dragState = null;
-          saveNow(finishBrush ? '브러시 작도 저장됨' : undefined);
+          if (finishBrush || didMove) {
+            saveNow(finishBrush ? '브러시 작도 저장됨' : undefined);
+          }
           if (finishBrush && !state.stayInDrawingMode) {
             state.activeTool = 'cursor';
             notifyUi();
@@ -1487,18 +1573,7 @@ window.QuantDrawingEngine = (function () {
           return false;
         },
         deleteSelected() {
-          if (!selectedId || !isActivePane()) return;
-          const store = getStore();
-          if (!store || !Array.isArray(store.objects)) return;
-          const idx = store.objects.findIndex((o) => o.id === selectedId);
-          if (idx >= 0) {
-            pushUndo();
-            store.objects.splice(idx, 1);
-            selectedId = null;
-            updateFloatingStyleBar();
-            saveNow('선택한 작도가 삭제되었습니다.');
-            requestDraw();
-          }
+          return deleteSelectedObject();
         },
         undo() {
           if (!isActivePane() || undoStack.length === 0) {
