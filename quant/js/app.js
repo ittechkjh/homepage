@@ -58,10 +58,35 @@
     };
   }
 
-  const FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/user_quant_workspaces';
+  const FIRESTORE_COLLECTION = 'user_quant_workspaces';
+  const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/${FIRESTORE_COLLECTION}`;
   const FIRESTORE_KEY = 'AIzaSyBeitTmyXj2MNAyCETk1FkD2h9mIDA8Z2Y';
   const LEGACY_QUANT_DRAWINGS = 'crytopnl_quant_drawings_v1';
   const LEGACY_QUANT_MIGRATED = 'crytopnl_quant_drawings_migrated_v2';
+  const DEVICE_UID_KEY = 'crytopnl_quant_device_uid_v1';
+  const CLIENT_INSTANCE_ID = `btc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  function getOrCreateDeviceUid() {
+    try {
+      let id = localStorage.getItem(DEVICE_UID_KEY);
+      if (!id) {
+        id = `device_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(DEVICE_UID_KEY, id);
+      }
+      return id;
+    } catch {
+      return 'device_fallback';
+    }
+  }
+
+  function getFirestoreSdk() {
+    try {
+      if (window.quantDb) return window.quantDb;
+      if (window.parent && window.parent !== window && window.parent.db) return window.parent.db;
+      if (typeof firebase !== 'undefined' && firebase.firestore) return firebase.firestore();
+    } catch {}
+    return null;
+  }
 
   function getCurrentAccount() {
     try {
@@ -77,11 +102,13 @@
       }
       if (isSessionAdmin) return { loggedIn: true, uid: 'user_admin', displayName: 'admin' };
     } catch {}
-    return { loggedIn: false, uid: 'guest', displayName: '비회원' };
+    const devUid = getOrCreateDeviceUid();
+    return { loggedIn: false, uid: devUid, displayName: '비회원 기기' };
   }
 
   function quantDrawingKey(uid) { return `crytopnl_quant_dw_${uid}`; }
   function quantDrawingTsKey(uid) { return `crytopnl_quant_dw_ts_${uid}`; }
+  function quantDrawingDirtyKey(uid) { return `crytopnl_quant_dw_dirty_${uid}`; }
   function loadAccountDrawings(acc) {
     const uid = acc.uid;
     try {
@@ -333,41 +360,94 @@
     onToast: (m) => showToast(m)
   });
 
+  let btcFirestoreUnsub = null;
+
   async function pushQuantDrawingsToFirestore(acc, nowIso) {
-    if (!acc.loggedIn || acc.uid === 'guest' || state.currentUid !== acc.uid) return;
+    if (!acc.uid || state.currentUid !== acc.uid) return;
     const docId = `${acc.uid}_btc`;
+    const payloadStr = JSON.stringify({
+      updatedAt: nowIso,
+      updatedByClient: CLIENT_INSTANCE_ID,
+      drawingStore: state.drawingStore
+    });
+
+    const db = getFirestoreSdk();
+    if (db) {
+      try {
+        await db.collection(FIRESTORE_COLLECTION).doc(docId).set(
+          {
+            uid: acc.uid,
+            username: acc.displayName,
+            updatedByClient: CLIENT_INSTANCE_ID,
+            updatedAt: nowIso,
+            payloadJson: payloadStr
+          },
+          { merge: true }
+        );
+        try { localStorage.setItem(quantDrawingDirtyKey(acc.uid), '0'); } catch {}
+        return;
+      } catch {}
+    }
+
     try {
-      await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`, {
+      const r = await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fields: {
             uid: { stringValue: acc.uid },
             username: { stringValue: acc.displayName },
+            updatedByClient: { stringValue: CLIENT_INSTANCE_ID },
             updatedAt: { stringValue: nowIso },
-            payloadJson: { stringValue: JSON.stringify({ updatedAt: nowIso, drawingStore: state.drawingStore }) }
+            payloadJson: { stringValue: payloadStr }
           }
         })
       });
+      if (r.ok) {
+        try { localStorage.setItem(quantDrawingDirtyKey(acc.uid), '0'); } catch {}
+      }
     } catch {}
   }
 
   async function pullQuantDrawingsFromFirestore(uid) {
-    if (!uid || uid === 'guest') return;
+    if (!uid) return;
+    const isDirty = (() => { try { return localStorage.getItem(quantDrawingDirtyKey(uid)) === '1'; } catch { return false; } })();
+    if (isDirty) {
+      const acc = getCurrentAccount();
+      if (acc.uid === uid) pushQuantDrawingsToFirestore(acc, localStorage.getItem(quantDrawingTsKey(uid)) || new Date().toISOString());
+      return;
+    }
+
     const docId = `${uid}_btc`;
-    try {
-      const resp = await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`);
-      if (resp.status === 404) {
-        const acc = getCurrentAccount();
-        if (acc.loggedIn && acc.uid === uid && localStorage.getItem(quantDrawingKey(uid))) {
-          pushQuantDrawingsToFirestore(acc, new Date().toISOString());
+    let rawJson = null;
+
+    const db = getFirestoreSdk();
+    if (db) {
+      try {
+        const snap = await db.collection(FIRESTORE_COLLECTION).doc(docId).get();
+        if (snap.exists) rawJson = snap.data()?.payloadJson || null;
+      } catch {}
+    }
+
+    if (!rawJson) {
+      try {
+        const resp = await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`);
+        if (resp.status === 404) {
+          const acc = getCurrentAccount();
+          if (acc.uid === uid && localStorage.getItem(quantDrawingKey(uid))) {
+            pushQuantDrawingsToFirestore(acc, new Date().toISOString());
+          }
+          return;
         }
-        return;
-      }
-      if (!resp.ok) return;
-      const doc = await resp.json();
-      const rawJson = doc?.fields?.payloadJson?.stringValue;
-      if (!rawJson || state.currentUid !== uid) return;
+        if (resp.ok) {
+          const doc = await resp.json();
+          rawJson = doc?.fields?.payloadJson?.stringValue || null;
+        }
+      } catch {}
+    }
+
+    if (!rawJson || state.currentUid !== uid) return;
+    try {
       const parsed = JSON.parse(rawJson);
       const localTs = localStorage.getItem(quantDrawingTsKey(uid)) || '';
       const cloudTs = parsed.updatedAt || '';
@@ -376,8 +456,45 @@
         state.drawingStore = parsed.drawingStore;
         localStorage.setItem(quantDrawingKey(uid), JSON.stringify(state.drawingStore));
         if (cloudTs) localStorage.setItem(quantDrawingTsKey(uid), cloudTs);
+        localStorage.setItem(quantDrawingDirtyKey(uid), '0');
         if (state.analysis) renderMainChart();
       }
+    } catch {}
+  }
+
+  function subscribeBtcDrawingsRealtime(uid) {
+    if (btcFirestoreUnsub) {
+      try { btcFirestoreUnsub(); } catch {}
+      btcFirestoreUnsub = null;
+    }
+    const db = getFirestoreSdk();
+    if (!db || !uid) return;
+    try {
+      btcFirestoreUnsub = db
+        .collection(FIRESTORE_COLLECTION)
+        .doc(`${uid}_btc`)
+        .onSnapshot(
+          (snap) => {
+            if (!snap.exists || snap.metadata.hasPendingWrites || state.currentUid !== uid) return;
+            if (localStorage.getItem(quantDrawingDirtyKey(uid)) === '1') return;
+            const rawJson = snap.data()?.payloadJson;
+            if (!rawJson) return;
+            try {
+              const parsed = JSON.parse(rawJson);
+              if (parsed.updatedByClient === CLIENT_INSTANCE_ID) return;
+              const localTs = localStorage.getItem(quantDrawingTsKey(uid)) || '';
+              const cloudTs = parsed.updatedAt || '';
+              if (localTs && cloudTs && new Date(localTs) >= new Date(cloudTs)) return;
+              if (parsed.drawingStore && typeof parsed.drawingStore === 'object') {
+                state.drawingStore = parsed.drawingStore;
+                localStorage.setItem(quantDrawingKey(uid), JSON.stringify(state.drawingStore));
+                if (cloudTs) localStorage.setItem(quantDrawingTsKey(uid), cloudTs);
+                if (state.analysis) renderMainChart();
+              }
+            } catch {}
+          },
+          () => {}
+        );
     } catch {}
   }
 
@@ -387,7 +504,23 @@
     state.currentUid = acc.uid;
     state.drawingStore = loadAccountDrawings(acc);
     if (state.analysis) renderMainChart();
-    if (acc.loggedIn) pullQuantDrawingsFromFirestore(acc.uid);
+    subscribeBtcDrawingsRealtime(acc.uid);
+    pullQuantDrawingsFromFirestore(acc.uid);
+  }
+
+  function flushQuantDrawingsSync() {
+    const acc = getCurrentAccount();
+    if (window.__quantBtcCloudTimer) {
+      clearTimeout(window.__quantBtcCloudTimer);
+      window.__quantBtcCloudTimer = null;
+      pushQuantDrawingsToFirestore(acc, localStorage.getItem(quantDrawingTsKey(acc.uid)) || new Date().toISOString());
+      return;
+    }
+    try {
+      if (localStorage.getItem(quantDrawingDirtyKey(acc.uid)) === '1') {
+        pushQuantDrawingsToFirestore(acc, localStorage.getItem(quantDrawingTsKey(acc.uid)) || new Date().toISOString());
+      }
+    } catch {}
   }
 
   function saveQuantDrawings() {
@@ -397,11 +530,13 @@
     try {
       localStorage.setItem(quantDrawingKey(acc.uid), JSON.stringify(state.drawingStore));
       localStorage.setItem(quantDrawingTsKey(acc.uid), nowIso);
+      localStorage.setItem(quantDrawingDirtyKey(acc.uid), '1');
     } catch {}
-    if (acc.loggedIn) {
-      clearTimeout(window.__quantBtcCloudTimer);
-      window.__quantBtcCloudTimer = setTimeout(() => pushQuantDrawingsToFirestore(acc, nowIso), 900);
-    }
+    clearTimeout(window.__quantBtcCloudTimer);
+    window.__quantBtcCloudTimer = setTimeout(() => {
+      window.__quantBtcCloudTimer = null;
+      pushQuantDrawingsToFirestore(acc, nowIso);
+    }, 350);
   }
 
   function renderSubPane(candles, a) {
@@ -1480,10 +1615,9 @@
     if (window.lucide) window.lucide.createIcons();
     refreshAll(true);
 
-    // Sync theme in real time with parent CrytoPnL page
-    if (initAcc.loggedIn) {
-      pullQuantDrawingsFromFirestore(initAcc.uid);
-    }
+    // Real-time DB sync for BTC dashboard drawings (both logged-in accounts & device IDs)
+    subscribeBtcDrawingsRealtime(initAcc.uid);
+    pullQuantDrawingsFromFirestore(initAcc.uid);
     window.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'CRYTOPNL_THEME') {
         applyTheme(e.data.theme, true);
@@ -1500,7 +1634,16 @@
         reloadQuantDrawingsForAccount();
       }
     });
-    window.addEventListener('focus', () => reloadQuantDrawingsForAccount());
+    window.addEventListener('focus', () => {
+      reloadQuantDrawingsForAccount();
+      flushQuantDrawingsSync();
+    });
+    window.addEventListener('online', () => flushQuantDrawingsSync());
+    window.addEventListener('pagehide', () => flushQuantDrawingsSync());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushQuantDrawingsSync();
+    });
+    setInterval(flushQuantDrawingsSync, 20000);
     if (window.ResizeObserver && document.body) {
       const bodyRo = new ResizeObserver(() => postEmbedHeight());
       bodyRo.observe(document.body);

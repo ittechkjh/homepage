@@ -30,6 +30,36 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script>
+    (function () {
+      window.firebaseConfig = {
+        apiKey: "AIzaSyBeitTmyXj2MNAyCETk1FkD2h9mIDA8Z2Y",
+        authDomain: "homepage-437c0.firebaseapp.com",
+        projectId: "homepage-437c0",
+        storageBucket: "homepage-437c0.firebasestorage.app",
+        messagingSenderId: "999961105878",
+        appId: "1:999961105878:web:553876dfcfc35b3c1ac077",
+        measurementId: "G-9MPWPYW0MK"
+      };
+      try {
+        if (window.parent && window.parent !== window && window.parent.db) {
+          window.quantDb = window.parent.db;
+          return;
+        }
+      } catch (e) {}
+      try {
+        if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+          if (!firebase.apps || !firebase.apps.length) {
+            firebase.initializeApp(window.firebaseConfig);
+          }
+          window.quantDb = firebase.firestore();
+          window.quantDb.enablePersistence({ synchronizeTabs: true }).catch(function () {});
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/quant/css/style.css?v=20261227_02">
 </head>
 <body class="min-h-screen flex flex-col">
@@ -59,7 +89,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/quant/terminal?v=20261227_04"
+        <a href="/quant/terminal?v=20261227_05"
           class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition">
           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
           <span>멀티차트 · 백테스터</span>
@@ -464,9 +494,9 @@
 
   <div id="app-toast" class="toast-pill"></div>
 
-  <script src="/quant/js/indicators.js?v=20261227_04"></script>
-  <script src="/quant/js/api.js?v=20261227_04"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261227_04"></script>
-  <script src="/quant/js/app.js?v=20261227_04"></script>
+  <script src="/quant/js/indicators.js?v=20261227_05"></script>
+  <script src="/quant/js/api.js?v=20261227_05"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261227_05"></script>
+  <script src="/quant/js/app.js?v=20261227_05"></script>
 </body>
 </html>

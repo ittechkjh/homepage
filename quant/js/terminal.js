@@ -10,12 +10,35 @@
   const LEGACY_WORKSPACE = 'crytopnl_mc_workspace_v2';
   const LEGACY_DRAWINGS = 'tvpro_drawings_v1';
   const LEGACY_MIGRATED_FLAG = 'crytopnl_mc_legacy_migrated_v3';
-  const LS_GH_TOKEN = 'tvpro_gh_token_v1';
-  const LS_GH_AUTOSYNC = 'tvpro_gh_autosync_v1';
+  const DEVICE_UID_KEY = 'crytopnl_quant_device_uid_v1';
   const THEME_KEY = 'crytopnl_theme';
+  const CLIENT_INSTANCE_ID = `mc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-  const FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/user_quant_workspaces';
+  const FIRESTORE_COLLECTION = 'user_quant_workspaces';
+  const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/homepage-437c0/databases/(default)/documents/${FIRESTORE_COLLECTION}`;
   const FIRESTORE_KEY = 'AIzaSyBeitTmyXj2MNAyCETk1FkD2h9mIDA8Z2Y';
+
+  function getOrCreateDeviceUid() {
+    try {
+      let id = localStorage.getItem(DEVICE_UID_KEY);
+      if (!id) {
+        id = `device_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(DEVICE_UID_KEY, id);
+      }
+      return id;
+    } catch {
+      return 'device_fallback';
+    }
+  }
+
+  function getFirestoreSdk() {
+    try {
+      if (window.quantDb) return window.quantDb;
+      if (window.parent && window.parent !== window && window.parent.db) return window.parent.db;
+      if (typeof firebase !== 'undefined' && firebase.firestore) return firebase.firestore();
+    } catch {}
+    return null;
+  }
 
   function getCurrentAccount() {
     try {
@@ -28,14 +51,16 @@
         const uname = String(user?.username || user?.nickname || '').trim();
         const clean = uname.toLowerCase().replace(/[^a-zA-Z0-9가-힣_-]/g, '');
         if (clean) {
-          return { loggedIn: true, uid: `user_${clean}`, displayName: uname };
+          const uid = `user_${clean}`;
+          return { loggedIn: true, uid, syncDocId: uid, displayName: uname };
         }
       }
       if (isSessionAdmin) {
-        return { loggedIn: true, uid: 'user_admin', displayName: 'admin' };
+        return { loggedIn: true, uid: 'user_admin', syncDocId: 'user_admin', displayName: 'admin' };
       }
     } catch {}
-    return { loggedIn: false, uid: 'guest', displayName: '비회원 (로컬)' };
+    const devUid = getOrCreateDeviceUid();
+    return { loggedIn: false, uid: devUid, syncDocId: devUid, displayName: '비회원 기기' };
   }
 
   function keyWatchlist(uid) { return `crytopnl_mc_wl_${uid}`; }
@@ -43,6 +68,7 @@
   function keyWorkspace(uid) { return `crytopnl_mc_ws_${uid}`; }
   function keyDrawings(uid) { return `crytopnl_mc_dw_${uid}`; }
   function keyUpdatedAt(uid) { return `crytopnl_mc_ts_${uid}`; }
+  function keyDirtyFlag(uid) { return `crytopnl_mc_dirty_${uid}`; }
   function firestoreDocUrl(docId) {
     return `${FIRESTORE_BASE}/${encodeURIComponent(docId)}?key=${FIRESTORE_KEY}`;
   }
@@ -55,10 +81,6 @@
   function displaySymCode(sym) {
     return String(sym || '').replace(/^(KRX:|US:|NASDAQ:|NYSE:|AMEX:)/, '');
   }
-
-  const GH_REPO = 'ittechkjh/staff-one';
-  const GH_FILE_PATH = 'data/workspace.json';
-  const GH_CONTENTS_API = `https://api.github.com/repos/${GH_REPO}/contents/${GH_FILE_PATH}`;
 
   function isLightMode() {
     return document.documentElement.classList.contains('light-theme');
@@ -352,121 +374,301 @@
     };
   }
 
-  function updateAccountBadgeUi(statusText) {
-    const acc = getCurrentAccount();
-    const badge = document.getElementById('account-sync-badge');
-    const txt = document.getElementById('account-sync-text');
-    const saveLbl = document.getElementById('btn-save-label');
-    if (txt) {
-      txt.textContent = acc.loggedIn ? `${acc.displayName} · ${statusText || '계정 저장됨'}` : '비회원 (로컬 저장)';
+  let activeFirestoreUnsub = null;
+
+  function formatKstShort(isoStr) {
+    if (!isoStr) return '--';
+    try {
+      return new Date(isoStr).toLocaleString('ko-KR', {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+    } catch {
+      return isoStr;
     }
-    if (badge) {
-      badge.title = acc.loggedIn
-        ? `${acc.displayName} 계정에 관심종목·주식·차트 작도·레이아웃이 전용 저장됩니다`
-        : '현재 비회원 로컬 모드입니다. 상단에서 로그인하면 계정별로 클라우드에 자동 분리 저장됩니다';
-    }
-    if (saveLbl && statusText) saveLbl.textContent = statusText;
   }
 
-  async function pushAccountWorkspaceToFirestore(silent = true) {
+  function updateAccountBadgeUi(statusText, stateMode = 'ok') {
     const acc = getCurrentAccount();
-    if (!acc.loggedIn || acc.uid === 'guest' || state.currentUid !== acc.uid) return false;
+    const txt = document.getElementById('account-sync-text');
+    const dot = document.getElementById('db-sync-dot');
+    const saveLbl = document.getElementById('btn-save-label');
+    const modalAcc = document.getElementById('db-modal-account');
+    const modalLast = document.getElementById('db-modal-last-sync');
+    const lastTs = (() => { try { return localStorage.getItem(keyUpdatedAt(acc.syncDocId)) || ''; } catch { return ''; } })();
 
-    const nowIso = new Date().toISOString();
-    const bundle = {
-      version: 3,
-      uid: acc.uid,
+    const labelPrefix = acc.loggedIn ? acc.displayName : '기기연동';
+    if (txt) {
+      txt.textContent = `${labelPrefix} · ${statusText || 'DB 자동연동됨'}`;
+    }
+    if (dot) {
+      dot.className =
+        stateMode === 'syncing'
+          ? 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse'
+          : stateMode === 'queued'
+          ? 'w-2 h-2 rounded-full bg-amber-400'
+          : 'w-2 h-2 rounded-full bg-emerald-400';
+    }
+    if (saveLbl && statusText) saveLbl.textContent = statusText;
+    if (modalAcc) modalAcc.textContent = acc.loggedIn ? `${acc.displayName} (${acc.syncDocId})` : `비회원 기기 (${acc.syncDocId.slice(0, 15)})`;
+    if (modalLast) modalLast.textContent = lastTs ? formatKstShort(lastTs) : '방금 전';
+    setGhStatusText(statusText || '실시간 자동 연동 활성', stateMode === 'err');
+  }
+
+  function buildFullCloudBundle(acc, nowIso) {
+    state.panes.forEach((p) => {
+      if (p.symbol && p.drawings) {
+        state.drawingsBySymbol[p.symbol] = p.drawings;
+      }
+    });
+    return {
+      version: 4,
+      uid: acc.syncDocId,
       username: acc.displayName,
+      isGuest: !acc.loggedIn,
+      updatedByClient: CLIENT_INSTANCE_ID,
       updatedAt: nowIso,
       watchlist: state.watchlist,
       alerts: state.alerts,
       drawingsBySymbol: state.drawingsBySymbol,
       workspace: buildWorkspacePayload()
     };
+  }
 
+  async function pushAccountWorkspaceToFirestore(silent = true) {
+    const acc = getCurrentAccount();
+    const docId = acc.syncDocId;
+    if (!docId || state.currentUid !== docId) return false;
+
+    const nowIso = (() => {
+      try { return localStorage.getItem(keyUpdatedAt(docId)) || new Date().toISOString(); } catch { return new Date().toISOString(); }
+    })();
+    const bundle = buildFullCloudBundle(acc, nowIso);
+    const payloadStr = JSON.stringify(bundle);
+
+    updateAccountBadgeUi('DB 동기화 중...', 'syncing');
+
+    // 1. Primary: Official Firebase Firestore SDK (with IndexedDB offline/quota queue & real-time sync)
+    const db = getFirestoreSdk();
+    if (db) {
+      try {
+        await db.collection(FIRESTORE_COLLECTION).doc(docId).set(
+          {
+            uid: docId,
+            username: acc.displayName,
+            isGuest: !acc.loggedIn,
+            updatedByClient: CLIENT_INSTANCE_ID,
+            updatedAt: nowIso,
+            watchlistCount: state.watchlist.length,
+            payloadJson: payloadStr
+          },
+          { merge: true }
+        );
+        try {
+          localStorage.setItem(keyDirtyFlag(docId), '0');
+          localStorage.setItem(keyUpdatedAt(docId), nowIso);
+        } catch {}
+        updateAccountBadgeUi('DB 자동연동됨', 'ok');
+        if (!silent) toast(`✓ [${acc.displayName}] 주식·코인·그리기 내역이 데이터베이스에 저장되었습니다!`);
+        return true;
+      } catch (sdkErr) {
+        // Fall through to REST fallback if SDK encounters an error
+      }
+    }
+
+    // 2. Fallback: Direct Firestore REST PATCH
     try {
-      updateAccountBadgeUi('동기화 중...');
-      const resp = await fetch(firestoreDocUrl(acc.uid), {
+      const resp = await fetch(firestoreDocUrl(docId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fields: {
-            uid: { stringValue: acc.uid },
+            uid: { stringValue: docId },
             username: { stringValue: acc.displayName },
+            updatedByClient: { stringValue: CLIENT_INSTANCE_ID },
             updatedAt: { stringValue: nowIso },
-            payloadJson: { stringValue: JSON.stringify(bundle) }
+            payloadJson: { stringValue: payloadStr }
           }
         })
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      try { localStorage.setItem(keyUpdatedAt(acc.uid), nowIso); } catch {}
-      updateAccountBadgeUi('계정 저장됨');
-      if (!silent) toast(`✓ [${acc.displayName}] 계정에 관심종목·주식·차트 작도가 저장되었습니다!`);
+      try {
+        localStorage.setItem(keyDirtyFlag(docId), '0');
+        localStorage.setItem(keyUpdatedAt(docId), nowIso);
+      } catch {}
+      updateAccountBadgeUi('DB 자동연동됨', 'ok');
+      if (!silent) toast(`✓ [${acc.displayName}] 주식·코인·그리기 내역이 데이터베이스에 저장되었습니다!`);
       return true;
     } catch {
-      updateAccountBadgeUi('로컬 저장됨');
+      // Keep dirty='1' so background retry queue automatically flushes to DB as soon as available
+      updateAccountBadgeUi('자동 재연동 대기', 'queued');
+      if (!silent) toast('로컬에 안전 저장되었으며 DB 연결 즉시 자동 동기화됩니다.');
       return false;
     }
   }
 
-  async function pullAccountWorkspaceFromFirestore(uid, silent = true) {
-    if (!uid || uid === 'guest') return false;
-    try {
-      const resp = await fetch(firestoreDocUrl(uid));
-      if (resp.status === 404) {
-        if (localStorage.getItem(keyWatchlist(uid)) && state.currentUid === uid) {
-          pushAccountWorkspaceToFirestore(true);
-        }
-        return false;
-      }
-      if (!resp.ok) return false;
-      const doc = await resp.json();
-      const rawJson = doc?.fields?.payloadJson?.stringValue;
-      if (!rawJson) return false;
-      const bundle = JSON.parse(rawJson);
-      if (state.currentUid !== uid) return false;
+  async function pullAccountWorkspaceFromFirestore(docId, silent = true) {
+    if (!docId) return false;
+    const isDirty = (() => { try { return localStorage.getItem(keyDirtyFlag(docId)) === '1'; } catch { return false; } })();
 
-      const localUpdated = (() => { try { return localStorage.getItem(keyUpdatedAt(uid)) || ''; } catch { return ''; } })();
+    // If local has unsynced edits, push them up first instead of overwriting with older DB state
+    if (silent && isDirty) {
+      return pushAccountWorkspaceToFirestore(true);
+    }
+
+    let rawJson = null;
+    let docExists = false;
+
+    const db = getFirestoreSdk();
+    if (db) {
+      try {
+        const snap = await db.collection(FIRESTORE_COLLECTION).doc(docId).get();
+        if (snap.exists) {
+          docExists = true;
+          rawJson = snap.data()?.payloadJson || null;
+        }
+      } catch {}
+    }
+
+    if (!docExists && !rawJson) {
+      try {
+        const resp = await fetch(firestoreDocUrl(docId));
+        if (resp.status === 404) {
+          if (localStorage.getItem(keyWatchlist(docId)) && state.currentUid === docId) {
+            pushAccountWorkspaceToFirestore(true);
+          }
+          return false;
+        }
+        if (resp.ok) {
+          const doc = await resp.json();
+          rawJson = doc?.fields?.payloadJson?.stringValue || null;
+          docExists = Boolean(rawJson);
+        }
+      } catch {}
+    }
+
+    if (!docExists || !rawJson) {
+      if (localStorage.getItem(keyWatchlist(docId)) && state.currentUid === docId) {
+        pushAccountWorkspaceToFirestore(true);
+      }
+      return false;
+    }
+
+    try {
+      const bundle = JSON.parse(rawJson);
+      if (state.currentUid !== docId) return false;
+
+      const localUpdated = (() => { try { return localStorage.getItem(keyUpdatedAt(docId)) || ''; } catch { return ''; } })();
       const cloudUpdated = bundle.updatedAt || '';
       if (silent && localUpdated && cloudUpdated && new Date(localUpdated) >= new Date(cloudUpdated)) {
-        updateAccountBadgeUi('계정 저장됨');
+        updateAccountBadgeUi('DB 자동연동됨', 'ok');
         return false;
       }
 
-      applyCloudBundle(bundle, uid);
+      applyCloudBundle(bundle, docId);
+      try { localStorage.setItem(keyDirtyFlag(docId), '0'); } catch {}
       renderWatchlist();
       renderAlertsList();
       renderMultiChartGrid();
       refreshWatchlistTickers();
-      updateAccountBadgeUi('계정 동기화됨');
+      updateAccountBadgeUi('DB 자동연동됨', 'ok');
+      if (!silent) toast('☁ 데이터베이스에서 최신 관심종목·주식·그리기를 불러왔습니다!');
       return true;
     } catch {
       return false;
     }
   }
 
+  function subscribeRealtimeWorkspaceListener(docId) {
+    if (activeFirestoreUnsub) {
+      try { activeFirestoreUnsub(); } catch {}
+      activeFirestoreUnsub = null;
+    }
+    const db = getFirestoreSdk();
+    if (!db || !docId) return;
+
+    try {
+      activeFirestoreUnsub = db
+        .collection(FIRESTORE_COLLECTION)
+        .doc(docId)
+        .onSnapshot(
+          { includeMetadataChanges: true },
+          (snap) => {
+            if (state.currentUid !== docId) return;
+            if (!snap.exists) return;
+
+            if (!snap.metadata.hasPendingWrites) {
+              const d = snap.data();
+              if (d?.updatedByClient === CLIENT_INSTANCE_ID) {
+                try { localStorage.setItem(keyDirtyFlag(docId), '0'); } catch {}
+                updateAccountBadgeUi('DB 자동연동됨', 'ok');
+                return;
+              }
+            }
+            if (snap.metadata.hasPendingWrites) return;
+
+            const isDirty = (() => { try { return localStorage.getItem(keyDirtyFlag(docId)) === '1'; } catch { return false; } })();
+            if (isDirty) return;
+
+            const rawJson = snap.data()?.payloadJson;
+            if (!rawJson) return;
+            try {
+              const bundle = JSON.parse(rawJson);
+              if (bundle.updatedByClient === CLIENT_INSTANCE_ID) return;
+              const localUpdated = localStorage.getItem(keyUpdatedAt(docId)) || '';
+              const cloudUpdated = bundle.updatedAt || '';
+              if (localUpdated && cloudUpdated && new Date(localUpdated) >= new Date(cloudUpdated)) return;
+
+              applyCloudBundle(bundle, docId);
+              renderWatchlist();
+              renderAlertsList();
+              renderMultiChartGrid();
+              refreshWatchlistTickers();
+              updateAccountBadgeUi('DB 실시간 반영됨', 'ok');
+            } catch {}
+          },
+          () => {}
+        );
+    } catch {}
+  }
+
   function loadAccountWorkspaceIntoMemory(acc) {
-    const uid = acc.uid;
+    const uid = acc.syncDocId;
     state.currentUid = uid;
 
-    // One-time seamless migration from legacy single-browser keys so existing user keeps KRW-POL & drawings
     const hasAccountData = (() => {
       try { return localStorage.getItem(keyWatchlist(uid)) !== null || localStorage.getItem(keyWorkspace(uid)) !== null; } catch { return false; }
     })();
 
     if (!hasAccountData) {
-      const alreadyMigrated = (() => { try { return localStorage.getItem(LEGACY_MIGRATED_FLAG); } catch { return null; } })();
-      const legacyWl = loadJson(LEGACY_WATCHLIST, null);
-      const legacyDw = loadJson(LEGACY_DRAWINGS, null);
-      const legacyWs = loadJson(LEGACY_WORKSPACE, null);
-      const legacyAl = loadJson(LEGACY_ALERTS, null);
+      // Carry over from guest device or legacy v2 keys if this fresh account has no saved workspace yet
+      const devUid = getOrCreateDeviceUid();
+      const guestWl = acc.loggedIn ? loadJson(keyWatchlist(devUid), null) : null;
+      const guestDw = acc.loggedIn ? loadJson(keyDrawings(devUid), null) : null;
+      const guestWs = acc.loggedIn ? loadJson(keyWorkspace(devUid), null) : null;
+      const guestAl = acc.loggedIn ? loadJson(keyAlerts(devUid), null) : null;
 
-      if (!alreadyMigrated && (legacyWl || legacyDw || legacyWs)) {
-        if (legacyWl) saveJson(keyWatchlist(uid), legacyWl);
-        if (legacyDw) saveJson(keyDrawings(uid), legacyDw);
-        if (legacyWs) saveJson(keyWorkspace(uid), legacyWs);
-        if (legacyAl) saveJson(keyAlerts(uid), legacyAl);
-        if (acc.loggedIn) {
+      const alreadyMigrated = (() => { try { return localStorage.getItem(LEGACY_MIGRATED_FLAG); } catch { return null; } })();
+      const legacyWl = !alreadyMigrated ? loadJson(LEGACY_WATCHLIST, null) : null;
+      const legacyDw = !alreadyMigrated ? loadJson(LEGACY_DRAWINGS, null) : null;
+      const legacyWs = !alreadyMigrated ? loadJson(LEGACY_WORKSPACE, null) : null;
+      const legacyAl = !alreadyMigrated ? loadJson(LEGACY_ALERTS, null) : null;
+
+      const seedWl = guestWl || legacyWl || loadJson('crytopnl_mc_wl_guest', null);
+      const seedDw = guestDw || legacyDw || loadJson('crytopnl_mc_dw_guest', null);
+      const seedWs = guestWs || legacyWs || loadJson('crytopnl_mc_ws_guest', null);
+      const seedAl = guestAl || legacyAl || loadJson('crytopnl_mc_al_guest', null);
+
+      if (seedWl || seedDw || seedWs) {
+        if (seedWl) saveJson(keyWatchlist(uid), seedWl);
+        if (seedDw) saveJson(keyDrawings(uid), seedDw);
+        if (seedWs) saveJson(keyWorkspace(uid), seedWs);
+        if (seedAl) saveJson(keyAlerts(uid), seedAl);
+        if (acc.loggedIn && !alreadyMigrated) {
           try { localStorage.setItem(LEGACY_MIGRATED_FLAG, uid); } catch {}
         }
       }
@@ -477,12 +679,12 @@
     state.alerts = loadJson(keyAlerts(uid), []);
     state.drawingsBySymbol = loadJson(keyDrawings(uid), {});
     restoreWorkspaceState(uid);
-    updateAccountBadgeUi(acc.loggedIn ? '계정 저장됨' : null);
+    updateAccountBadgeUi('DB 자동연동됨', 'ok');
   }
 
   function reloadForCurrentAccount(forceToast = false) {
     const nextAcc = getCurrentAccount();
-    if (!forceToast && nextAcc.uid === state.currentUid) {
+    if (!forceToast && nextAcc.syncDocId === state.currentUid) {
       updateAccountBadgeUi();
       return;
     }
@@ -492,17 +694,32 @@
     renderAlertsList();
     renderMultiChartGrid();
     refreshWatchlistTickers();
+    subscribeRealtimeWorkspaceListener(nextAcc.syncDocId);
+    pullAccountWorkspaceFromFirestore(nextAcc.syncDocId, true);
     if (nextAcc.loggedIn) {
-      pullAccountWorkspaceFromFirestore(nextAcc.uid, true);
-      toast(`👤 [${nextAcc.displayName}] 계정의 전용 차트·관심종목을 불러왔습니다.`);
+      toast(`👤 [${nextAcc.displayName}] 계정의 DB 관심종목·주식·그리기가 자동 연동되었습니다.`);
     } else {
-      toast('비회원 모드로 전환되었습니다 (계정별 데이터 분리됨).');
+      toast('기기별 DB 자동 연동 모드로 전환되었습니다.');
+    }
+  }
+
+  function flushPendingDatabaseSync() {
+    if (window.__acctCloudSaveTimer) {
+      clearTimeout(window.__acctCloudSaveTimer);
+      window.__acctCloudSaveTimer = null;
+      pushAccountWorkspaceToFirestore(true);
+      return;
+    }
+    const acc = getCurrentAccount();
+    const isDirty = (() => { try { return localStorage.getItem(keyDirtyFlag(acc.syncDocId)) === '1'; } catch { return false; } })();
+    if (isDirty) {
+      pushAccountWorkspaceToFirestore(true);
     }
   }
 
   function saveWorkspaceState(showFeedback = false) {
     const acc = getCurrentAccount();
-    const uid = acc.uid;
+    const uid = acc.syncDocId;
     state.currentUid = uid;
 
     // Save drawings per symbol
@@ -519,53 +736,34 @@
     saveJson(keyWatchlist(uid), state.watchlist);
     saveJson(keyAlerts(uid), state.alerts);
     const nowIso = new Date().toISOString();
-    try { localStorage.setItem(keyUpdatedAt(uid), nowIso); } catch {}
+    try {
+      localStorage.setItem(keyUpdatedAt(uid), nowIso);
+      localStorage.setItem(keyDirtyFlag(uid), '1');
+    } catch {}
 
-    if (acc.loggedIn) {
-      clearTimeout(window.__acctCloudSaveTimer);
-      if (showFeedback) {
-        pushAccountWorkspaceToFirestore(false);
-      } else {
-        window.__acctCloudSaveTimer = setTimeout(() => pushAccountWorkspaceToFirestore(true), 900);
-      }
-    } else if (showFeedback) {
-      toast('✓ 현재 브라우저(비회원)에 저장됨 · 로그인 시 계정마다 별도 클라우드 저장됩니다!');
+    clearTimeout(window.__acctCloudSaveTimer);
+    if (showFeedback) {
+      window.__acctCloudSaveTimer = null;
+      pushAccountWorkspaceToFirestore(false);
+    } else {
+      updateAccountBadgeUi('DB 저장 중...', 'syncing');
+      window.__acctCloudSaveTimer = setTimeout(() => {
+        window.__acctCloudSaveTimer = null;
+        pushAccountWorkspaceToFirestore(true);
+      }, 350);
     }
-
-    // Optional debounced auto-push to GitHub only if user manually enabled GitHub PAT sync
-    const ghToken = (() => { try { return localStorage.getItem(LS_GH_TOKEN) || ''; } catch { return ''; } })();
-    const ghAuto = (() => { try { return localStorage.getItem(LS_GH_AUTOSYNC) === '1'; } catch { return false; } })();
-    if (ghToken && ghAuto) {
-      clearTimeout(window.__ghAutoPushTimer);
-      window.__ghAutoPushTimer = setTimeout(() => pushWorkspaceToGitHub(true), 3000);
-    }
-  }
-
-  function utf8ToBase64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    bytes.forEach((b) => { bin += String.fromCharCode(b); });
-    return btoa(bin);
-  }
-
-  function base64ToUtf8(b64) {
-    const clean = (b64 || '').replace(/\s+/g, '');
-    const bin = atob(clean);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
   }
 
   function setGhStatusText(msg, isErr = false) {
     const el = document.getElementById('gh-sync-status');
     if (el) {
       el.textContent = msg;
-      el.className = `font-mono-num text-[11px] ${isErr ? 'text-rose-400' : 'text-emerald-400'}`;
+      el.className = `font-mono-num text-[11px] font-bold ${isErr ? 'text-rose-400' : 'text-emerald-400'}`;
     }
   }
 
   function applyCloudBundle(bundle, targetUid) {
-    const uid = targetUid || state.currentUid || getCurrentAccount().uid;
+    const uid = targetUid || state.currentUid || getCurrentAccount().syncDocId;
     if (!bundle || typeof bundle !== 'object') return false;
     if (Array.isArray(bundle.watchlist) && bundle.watchlist.length > 0) {
       const seen = new Set();
@@ -598,125 +796,8 @@
     return true;
   }
 
-  async function pullWorkspaceFromGitHub(silent = false) {
-    const ghToken = (() => { try { return localStorage.getItem(LS_GH_TOKEN) || ''; } catch { return ''; } })();
-    const headers = { Accept: 'application/vnd.github+json' };
-    if (ghToken) headers.Authorization = `Bearer ${ghToken}`;
-
-    let bundle = null;
-    try {
-      // GitHub Contents API reflects commits immediately (no 30s Pages cache delay)
-      const resp = await fetch(`${GH_CONTENTS_API}?t=${Date.now()}`, { headers });
-      if (resp.ok) {
-        const meta = await resp.json();
-        if (meta && meta.content) {
-          bundle = JSON.parse(base64ToUtf8(meta.content));
-        }
-      }
-    } catch {}
-
-    // Fallback to static GitHub Pages JSON if API rate-limited
-    if (!bundle) {
-      try {
-        const r2 = await fetch(`/quant/${GH_FILE_PATH}?t=${Date.now()}`);
-        if (r2.ok) bundle = await r2.json();
-      } catch {}
-    }
-
-    if (!bundle) {
-      setGhStatusText('GitHub 파일 조회 실패', true);
-      if (!silent) toast('GitHub에서 워크스페이스를 불러오지 못했습니다.');
-      return false;
-    }
-
-    const uid = state.currentUid || getCurrentAccount().uid;
-    const localUpdated = (() => { try { return localStorage.getItem(keyUpdatedAt(uid)) || ''; } catch { return ''; } })();
-    const cloudUpdated = bundle.updatedAt || '';
-
-    // On silent startup, only overwrite local if cloud is newer OR local has never been modified
-    if (silent && localUpdated && cloudUpdated && new Date(localUpdated) >= new Date(cloudUpdated)) {
-      setGhStatusText(`동기화됨 (${cloudUpdated.slice(0, 16).replace('T', ' ')})`);
-      return false;
-    }
-
-    applyCloudBundle(bundle, uid);
-    renderWatchlist();
-    renderAlertsList();
-    renderMultiChartGrid();
-    refreshWatchlistTickers();
-    setGhStatusText(`불러오기 완료 (${cloudUpdated.slice(0, 16).replace('T', ' ')})`);
-    if (!silent) toast('☁ GitHub 클라우드에서 관심종목·작도·레이아웃을 불러왔습니다!');
-    return true;
-  }
-
-  async function pushWorkspaceToGitHub(silent = false) {
-    const tokenInput = document.getElementById('gh-token-input');
-    const token = (tokenInput?.value || (() => { try { return localStorage.getItem(LS_GH_TOKEN) || ''; } catch { return ''; } })()).trim();
-    if (!token) {
-      setGhStatusText('저장용 GitHub 토큰을 입력해 주세요', true);
-      if (!silent) toast('GitHub에 저장하려면 토큰(PAT)을 1회 입력해 주세요.');
-      return false;
-    }
-
-    try { localStorage.setItem(LS_GH_TOKEN, token); } catch {}
-    saveWorkspaceState(false);
-
-    const uid = state.currentUid || getCurrentAccount().uid;
-    const nowIso = new Date().toISOString();
-    const bundle = {
-      version: 3,
-      updatedAt: nowIso,
-      watchlist: state.watchlist,
-      alerts: state.alerts,
-      drawingsBySymbol: state.drawingsBySymbol,
-      workspace: loadJson(keyWorkspace(uid), null)
-    };
-
-    const headers = {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    };
-
-    try {
-      setGhStatusText('GitHub 저장 중...');
-      // 1. Fetch current file SHA (required by GitHub Contents API for updates)
-      let sha = undefined;
-      const getResp = await fetch(`${GH_CONTENTS_API}?t=${Date.now()}`, { headers });
-      if (getResp.ok) {
-        const meta = await getResp.json();
-        sha = meta.sha;
-      }
-
-      // 2. PUT updated workspace.json to GitHub
-      const putResp = await fetch(GH_CONTENTS_API, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({
-          message: `chore: sync CrytoPnL multi-chart workspace (${nowIso.slice(0, 16)})`,
-          content: utf8ToBase64(JSON.stringify(bundle, null, 2)),
-          sha
-        })
-      });
-
-      if (!putResp.ok) {
-        const errData = await putResp.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${putResp.status}`);
-      }
-
-      try { localStorage.setItem(keyUpdatedAt(uid), nowIso); } catch {}
-      setGhStatusText(`GitHub 저장 완료 (${nowIso.slice(11, 19)} UTC)`);
-      if (!silent) toast('☁ GitHub 클라우드 저장 완료! 이제 모든 PC·모바일에서 동일하게 보입니다.');
-      return true;
-    } catch (err) {
-      setGhStatusText(`저장 실패: ${err.message}`, true);
-      if (!silent) toast(`GitHub 저장 실패: ${err.message}`);
-      return false;
-    }
-  }
-
   function restoreWorkspaceState(targetUid) {
-    const uid = targetUid || state.currentUid || getCurrentAccount().uid;
+    const uid = targetUid || state.currentUid || getCurrentAccount().syncDocId;
     const saved = loadJson(keyWorkspace(uid), null);
     if (saved) {
       state.layout = saved.layout || '1';
@@ -2624,28 +2705,19 @@
       toast(`${symbol} ${fmtSymPrice(symbol, price)} 알림 등록 완료!`);
     });
 
-    // GitHub Cloud Sync Modal & Buttons
+    // Real-Time Database Sync Status Modal & Manual Sync Buttons
     document.getElementById('btn-github-sync')?.addEventListener('click', () => {
-      const tokEl = document.getElementById('gh-token-input');
-      const autoEl = document.getElementById('chk-gh-autosync');
-      try {
-        if (tokEl) tokEl.value = localStorage.getItem(LS_GH_TOKEN) || '';
-        if (autoEl) autoEl.checked = localStorage.getItem(LS_GH_AUTOSYNC) === '1';
-      } catch {}
+      updateAccountBadgeUi();
       document.getElementById('modal-gh-sync')?.classList.remove('hidden');
     });
 
-    document.getElementById('gh-token-input')?.addEventListener('change', (e) => {
-      try { localStorage.setItem(LS_GH_TOKEN, e.target.value.trim()); } catch {}
+    document.getElementById('btn-db-pull-now')?.addEventListener('click', () => {
+      const acc = getCurrentAccount();
+      pullAccountWorkspaceFromFirestore(acc.syncDocId, false);
     });
-
-    document.getElementById('chk-gh-autosync')?.addEventListener('change', (e) => {
-      try { localStorage.setItem(LS_GH_AUTOSYNC, e.target.checked ? '1' : '0'); } catch {}
-      toast(e.target.checked ? 'GitHub 자동 클라우드 저장 켜짐' : 'GitHub 자동 클라우드 저장 꺼짐');
+    document.getElementById('btn-db-push-now')?.addEventListener('click', () => {
+      saveWorkspaceState(true);
     });
-
-    document.getElementById('btn-gh-pull')?.addEventListener('click', () => pullWorkspaceFromGitHub(false));
-    document.getElementById('btn-gh-push')?.addEventListener('click', () => pushWorkspaceToGitHub(false));
 
     // Manual Save, Export JSON Backup & Import JSON Restore
     document.getElementById('btn-save-workspace')?.addEventListener('click', () => {
@@ -2749,9 +2821,8 @@
     renderAlertsList();
     renderMultiChartGrid();
     refreshWatchlistTickers();
-    if (acc.loggedIn) {
-      pullAccountWorkspaceFromFirestore(acc.uid, true);
-    }
+    subscribeRealtimeWorkspaceListener(acc.syncDocId);
+    pullAccountWorkspaceFromFirestore(acc.syncDocId, true);
 
     // Sync theme & login account switches in real time with parent CrytoPnL page
     window.addEventListener('message', (e) => {
@@ -2768,7 +2839,16 @@
         reloadForCurrentAccount();
       }
     });
-    window.addEventListener('focus', () => reloadForCurrentAccount());
+    window.addEventListener('focus', () => {
+      reloadForCurrentAccount();
+      flushPendingDatabaseSync();
+    });
+    window.addEventListener('online', () => flushPendingDatabaseSync());
+    window.addEventListener('pagehide', () => flushPendingDatabaseSync());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingDatabaseSync();
+    });
+    setInterval(flushPendingDatabaseSync, 20000);
 
     setInterval(refreshWatchlistTickers, 15000);
     setInterval(pulseVisibleKrwTickers, 3000);
