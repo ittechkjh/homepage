@@ -8999,7 +8999,7 @@ window.initQuantProTab = initQuantProTab;
 
 function switchQuantProMode(mode) {
   const frame = document.getElementById('quant-pro-frame');
-  const nextSrc = (mode === 'terminal') ? '/quant/terminal' : '/quant/';
+  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261227_04' : '/quant/?v=20261227_04';
   updateQuantProModeButtons(mode);
   if (frame) {
     let curPath = '';

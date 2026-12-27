@@ -875,37 +875,197 @@
     return null;
   }
 
-  async function fetchStockMarketKlines(symbol, interval, limit = 300) {
-    // 1. Primary: Cloudflare Pages Function /api/stock (Supports KRX KOSPI/KOSDAQ + US Stocks/ETFs across all 7 timeframes)
-    try {
-      const resp = await fetch(`/api/stock?mode=klines&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`);
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data && data.ok && Array.isArray(data.candles) && data.candles.length > 0) {
-          if (data.price > 0) {
-            state.tickerMap[symbol] = { price: Number(data.price), pct: Number(data.pct || 0) };
-          }
-          return data.candles.slice(-limit);
-        }
-      }
-    } catch {}
+  const secidHintMap = {};
+  let stocksMasterCache = null;
+  let stocksMasterPromise = null;
 
-    // 2. Direct Browser Fallback for US Stocks/ETFs when testing locally without Cloudflare Functions runtime
-    if (isUsStockSymbol(symbol)) {
-      const ticker = displaySymCode(symbol);
-      const kltMap = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '60', '1d': '101', '1w': '102' };
-      const klt = kltMap[interval] || '101';
-      for (const mkt of ['105', '106', '107']) {
-        try {
-          const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${mkt}.${encodeURIComponent(ticker)}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=${klt}&fqt=1&end=20500101&lmt=${limit}`;
-          const r = await fetch(url);
-          if (!r.ok) continue;
-          const j = await r.json();
-          const kl = j?.data?.klines;
-          if (Array.isArray(kl) && kl.length > 5) {
-            const parsed = kl.map((line) => {
+  async function ensureStocksMasterLoaded() {
+    if (stocksMasterCache) return stocksMasterCache;
+    if (!stocksMasterPromise) {
+      stocksMasterPromise = fetch('/quant/data/stocks-master.json?v=20261227_04')
+        .then((r) => (r.ok ? r.json() : []))
+        .then((arr) => {
+          if (!Array.isArray(arr)) return [];
+          stocksMasterCache = arr.map((row) => {
+            const sym = String(row[0] || '');
+            const rawName = String(row[1] || '');
+            const mktLabel = String(row[2] || '');
+            const mktNum = row[3] ? String(row[3]) : sym.startsWith('KRX:') ? '177' : '';
+            const enName = String(row[4] || '');
+            const code = displaySymCode(sym);
+            if (mktNum) secidHintMap[sym] = `${mktNum}.${code}`;
+            const isKr = sym.startsWith('KRX:');
+            return {
+              symbol: sym,
+              code,
+              rawName,
+              enName,
+              name: `${rawName} (${mktLabel || (isKr ? '국내주식' : '미국주식')})`,
+              type: isKr ? 'kr_stock' : 'us_stock'
+            };
+          });
+          return stocksMasterCache;
+        })
+        .catch(() => {
+          stocksMasterCache = [];
+          return [];
+        });
+    }
+    return stocksMasterPromise;
+  }
+
+  function searchEastMoneyJsonp(query) {
+    return new Promise((resolve) => {
+      const q = String(query || '').trim();
+      if (!q) return resolve([]);
+      const cbName = `__emSugCb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+      const script = document.createElement('script');
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        try { delete window[cbName]; } catch { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve([]);
+      }, 2500);
+
+      window[cbName] = (res) => {
+        clearTimeout(timer);
+        cleanup();
+        const rows = res?.QuotationCodeTable?.Data;
+        if (!Array.isArray(rows)) return resolve([]);
+        const mapped = rows
+          .filter((r) => r && r.Code && ['177', '105', '106', '107'].includes(String(r.MktNum)))
+          .map((r) => {
+            const isKr = String(r.MktNum) === '177';
+            const code = String(r.Code).toUpperCase();
+            const sym = isKr ? `KRX:${code}` : `US:${code}`;
+            if (r.QuoteID) secidHintMap[sym] = r.QuoteID;
+            const preset = findStockPreset(code);
+            return {
+              symbol: sym,
+              code,
+              name: preset?.name || `${r.Name || code} (${isKr ? '국내주식' : '미국주식'})`,
+              type: isKr ? 'kr_stock' : 'us_stock'
+            };
+          });
+        resolve(mapped);
+      };
+
+      script.onerror = () => {
+        clearTimeout(timer);
+        cleanup();
+        resolve([]);
+      };
+      script.src = `https://searchadapter.eastmoney.com/api/suggest/get?cb=${cbName}&input=${encodeURIComponent(q)}&type=14&count=10`;
+      document.head.appendChild(script);
+    });
+  }
+
+  async function searchStocksCatalog(query, preferredType = '') {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    const qUp = q.toUpperCase().replace(/^(KRX:|US:|NASDAQ:|NYSE:|AMEX:)/, '');
+
+    const presetMatches = STOCK_PRESET_CATALOG.filter(
+      (it) =>
+        it.code.toUpperCase().includes(qUp) ||
+        it.name.toUpperCase().includes(qUp) ||
+        it.aliases.some((a) => a.toUpperCase().includes(qUp))
+    );
+
+    const master = await ensureStocksMasterLoaded();
+    const exact = [];
+    const prefix = [];
+    const partial = [];
+
+    for (let i = 0; i < master.length; i++) {
+      const it = master[i];
+      const codeUp = it.code.toUpperCase();
+      const nameUp = it.rawName.toUpperCase();
+      const enUp = it.enName.toUpperCase();
+      if (codeUp === qUp || nameUp === qUp) {
+        exact.push(it);
+      } else if (codeUp.startsWith(qUp) || nameUp.startsWith(qUp) || (enUp && enUp.startsWith(qUp))) {
+        prefix.push(it);
+      } else if (nameUp.includes(qUp) || codeUp.includes(qUp) || (enUp && enUp.includes(qUp))) {
+        partial.push(it);
+      }
+      if (exact.length + prefix.length > 25) break;
+    }
+
+    const seen = new Set();
+    let merged = [...exact, ...presetMatches, ...prefix, ...partial].filter((it) => {
+      if (seen.has(it.symbol)) return false;
+      seen.add(it.symbol);
+      return true;
+    });
+
+    if (merged.length === 0) {
+      const remote = await searchEastMoneyJsonp(q);
+      merged = remote.filter((it) => {
+        if (seen.has(it.symbol)) return false;
+        seen.add(it.symbol);
+        return true;
+      });
+    }
+
+    if (preferredType === 'kr_stock' || preferredType === 'us_stock') {
+      merged.sort((a, b) => (a.type === preferredType ? -1 : 1) - (b.type === preferredType ? -1 : 1));
+    }
+    return merged.slice(0, 12);
+  }
+
+  function aggregateStock4hCandles(candles) {
+    const map = new Map();
+    for (const c of candles) {
+      const bTime = Math.floor(c.time / 14400) * 14400;
+      if (!map.has(bTime)) {
+        map.set(bTime, { ...c, time: bTime });
+      } else {
+        const cur = map.get(bTime);
+        cur.high = Math.max(cur.high, c.high);
+        cur.low = Math.min(cur.low, c.low);
+        cur.close = c.close;
+        cur.volume += c.volume || 0;
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.time - b.time);
+  }
+
+  async function fetchStockMarketKlines(symbol, interval, limit = 300) {
+    await ensureStocksMasterLoaded();
+    const code = displaySymCode(symbol);
+    const kltMap = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '60', '1d': '101', '1w': '102' };
+    const klt = kltMap[interval] || '101';
+    const reqLimit = interval === '4h' ? Math.min(1000, limit * 4) : limit;
+
+    let secidCandidates = [];
+    if (isKrStockSymbol(symbol)) {
+      secidCandidates = [`177.${code}`];
+    } else {
+      const hinted = secidHintMap[symbol];
+      secidCandidates = [...new Set([hinted, `105.${code}`, `107.${code}`, `106.${code}`].filter(Boolean))];
+    }
+
+    for (const secid of secidCandidates) {
+      try {
+        const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(secid)}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=${klt}&fqt=1&end=20500101&lmt=${reqLimit}`;
+        const r = await fetch(url);
+        if (!r.ok) continue;
+        const j = await r.json();
+        const kl = j?.data?.klines;
+        if (Array.isArray(kl) && kl.length > 0) {
+          secidHintMap[symbol] = secid;
+          const seenTime = new Set();
+          let parsed = kl
+            .map((line) => {
               const parts = String(line).split(',');
-              const dtStr = parts[0].includes(' ') ? parts[0].replace(' ', 'T') + ':00-04:00' : parts[0] + 'T00:00:00Z';
+              // EastMoney timestamps are CST (UTC+8) for both KRX (177) and US (105/106/107)
+              const dtStr = parts[0].includes(' ') ? parts[0].replace(' ', 'T') + ':00+08:00' : parts[0] + 'T00:00:00Z';
               return {
                 time: Math.floor(new Date(dtStr).getTime() / 1000),
                 open: parseFloat(parts[1]),
@@ -914,21 +1074,34 @@
                 low: parseFloat(parts[4]),
                 volume: parseFloat(parts[5] || 0)
               };
-            }).filter((c) => c.time > 0).sort((a, b) => a.time - b.time);
-            if (parsed.length > 5) {
-              const last = parsed[parsed.length - 1];
-              const prev = parsed[parsed.length - 2] || last;
+            })
+            .filter((c) => {
+              if (!c.time || isNaN(c.open) || isNaN(c.close) || seenTime.has(c.time)) return false;
+              seenTime.add(c.time);
+              return true;
+            })
+            .sort((a, b) => a.time - b.time);
+
+          if (interval === '4h' && parsed.length > 1) {
+            parsed = aggregateStock4hCandles(parsed);
+          }
+          parsed = parsed.slice(-limit);
+
+          if (parsed.length > 0) {
+            const last = parsed[parsed.length - 1];
+            const prev = parsed[parsed.length - 2] || last;
+            if (!state.tickerMap[symbol]) {
               state.tickerMap[symbol] = {
                 price: last.close,
                 pct: prev.close > 0 ? ((last.close - prev.close) / prev.close) * 100 : 0
               };
-              return parsed;
             }
+            return parsed;
           }
-        } catch {}
-      }
+        }
+      } catch {}
     }
-    throw new Error(`${displaySymCode(symbol)} 주식 시세를 불러올 수 없습니다`);
+    throw new Error(`${code} 주식 시세를 불러올 수 없습니다`);
   }
 
   async function fetchMarketKlines(symbol, interval, limit = 300) {
@@ -1109,16 +1282,40 @@
 
       if (stockSyms.length > 0) {
         try {
-          const sResp = await fetch(`/api/stock?mode=quotes&symbols=${encodeURIComponent(stockSyms.join(','))}`);
+          await ensureStocksMasterLoaded();
+          const secids = [];
+          stockSyms.forEach((sym) => {
+            const code = displaySymCode(sym);
+            if (isKrStockSymbol(sym)) {
+              secids.push(`177.${code}`);
+            } else if (secidHintMap[sym]) {
+              secids.push(secidHintMap[sym]);
+            } else {
+              secids.push(`105.${code}`, `107.${code}`, `106.${code}`);
+            }
+          });
+          const sResp = await fetch(
+            `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f12,f13,f14,f18&secids=${encodeURIComponent([...new Set(secids)].join(','))}`
+          );
           if (sResp.ok) {
             const sJson = await sResp.json();
-            const quotes = sJson?.quotes || {};
-            Object.keys(quotes).forEach((sym) => {
-              const q = quotes[sym];
-              if (q && q.price > 0) {
-                applyLivePriceTickToKrwPanes(sym, Number(q.price), Number(q.pct || 0));
-              }
-            });
+            const diff = sJson?.data?.diff;
+            if (Array.isArray(diff)) {
+              diff.forEach((row) => {
+                if (!row || !row.f12) return;
+                const code = String(row.f12).toUpperCase();
+                const mkt = String(row.f13);
+                const sym = mkt === '177' ? `KRX:${code}` : `US:${code}`;
+                secidHintMap[sym] = `${mkt}.${code}`;
+                const liveP = Number(row.f2);
+                const prevP = Number(row.f18);
+                const price = liveP > 0 ? liveP : prevP;
+                const pct = typeof row.f3 === 'number' && !isNaN(row.f3) ? Number(row.f3) : 0;
+                if (price > 0) {
+                  applyLivePriceTickToKrwPanes(sym, price, pct);
+                }
+              });
+            }
           }
         } catch {}
       }
@@ -2091,34 +2288,31 @@
     const hasHangul = /[가-힣]/.test(trimmed);
     const isSixDigit = /^\d{6}$/.test(upper);
 
-    if (rawType === 'kr_stock' || rawType === 'us_stock' || isSixDigit || hasHangul || upper.startsWith('KRX:') || upper.startsWith('US:')) {
-      if (preset) {
+    if (
+      rawType === 'kr_stock' ||
+      rawType === 'us_stock' ||
+      isSixDigit ||
+      hasHangul ||
+      upper.startsWith('KRX:') ||
+      upper.startsWith('US:') ||
+      (preset && !['BTC', 'ETH', 'SOL', 'XRP', 'ADA', 'DOGE', 'POL', 'SUI', 'BNB', 'LINK'].includes(upper))
+    ) {
+      if (preset && (preset.code.toUpperCase() === upper || preset.aliases.some((a) => a.toUpperCase() === upper))) {
         return {
           symbol: preset.symbol,
           name: customName || preset.name,
           type: preset.type
         };
       }
-      // Try live search API for any of the 2,600+ KRX / US stocks & ETFs
-      try {
-        const r = await fetch(`/api/stock?mode=search&q=${encodeURIComponent(trimmed)}`);
-        if (r.ok) {
-          const j = await r.json();
-          if (Array.isArray(j?.items) && j.items.length > 0) {
-            const preferred =
-              rawType === 'kr_stock'
-                ? j.items.find((x) => x.type === 'kr_stock') || j.items[0]
-                : rawType === 'us_stock'
-                ? j.items.find((x) => x.type === 'us_stock') || j.items[0]
-                : j.items[0];
-            return {
-              symbol: preferred.symbol,
-              name: customName || preferred.name,
-              type: preferred.type
-            };
-          }
-        }
-      } catch {}
+      const matches = await searchStocksCatalog(trimmed, rawType);
+      if (matches.length > 0) {
+        const picked = matches[0];
+        return {
+          symbol: picked.symbol,
+          name: customName || picked.name,
+          type: picked.type
+        };
+      }
 
       if (isSixDigit || rawType === 'kr_stock' || upper.startsWith('KRX:')) {
         const code = upper.replace(/^KRX:/, '');
@@ -2228,40 +2422,48 @@
       });
     };
 
-    codeInputEl?.addEventListener('input', () => {
+    const triggerStockSuggest = () => {
       clearTimeout(suggestTimer);
-      const q = codeInputEl.value.trim();
+      const q = (codeInputEl?.value || '').trim();
       const selType = document.getElementById('custom-sym-type')?.value || 'binance';
-      const isStockQuery = selType === 'kr_stock' || selType === 'us_stock' || /[가-힣]/.test(q) || /^\d{3,6}$/.test(q);
+      const isStockQuery =
+        selType === 'kr_stock' ||
+        selType === 'us_stock' ||
+        /[가-힣]/.test(q) ||
+        /^\d{3,6}$/.test(q) ||
+        Boolean(findStockPreset(q));
       if (!q || !isStockQuery) {
         renderSuggestItems([]);
         return;
       }
-      const qUp = q.toUpperCase();
-      const localMatches = STOCK_PRESET_CATALOG.filter(
-        (it) =>
-          it.code.toUpperCase().includes(qUp) ||
-          it.name.toUpperCase().includes(qUp) ||
-          it.aliases.some((a) => a.toUpperCase().includes(qUp))
-      );
-      renderSuggestItems(localMatches);
-
       suggestTimer = setTimeout(async () => {
-        try {
-          const r = await fetch(`/api/stock?mode=search&q=${encodeURIComponent(q)}`);
-          if (!r.ok) return;
-          const j = await r.json();
-          if (Array.isArray(j?.items) && j.items.length > 0 && codeInputEl.value.trim() === q) {
-            const seen = new Set();
-            const merged = [...j.items, ...localMatches].filter((x) => {
-              if (seen.has(x.symbol)) return false;
-              seen.add(x.symbol);
-              return true;
-            });
-            renderSuggestItems(merged);
-          }
-        } catch {}
-      }, 220);
+        const matches = await searchStocksCatalog(q, selType);
+        if ((codeInputEl?.value || '').trim() === q) {
+          renderSuggestItems(matches);
+        }
+      }, 80);
+    };
+
+    codeInputEl?.addEventListener('input', triggerStockSuggest);
+    document.getElementById('custom-sym-type')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (codeInputEl) {
+        if (v === 'kr_stock') codeInputEl.placeholder = '국내 주식명 또는 6자리 코드 (예: 삼성전자, SK하이닉스, 005930)';
+        else if (v === 'us_stock') codeInputEl.placeholder = '미국 주식·ETF 티커 또는 한글명 (예: NVDA, 엔비디아, TSLA, QQQ)';
+        else codeInputEl.placeholder = '코인 티커 또는 주식명 (예: BTC, POL, 삼성전자, NVDA)';
+      }
+      if (v === 'kr_stock' || v === 'us_stock') {
+        ensureStocksMasterLoaded();
+        state.quickCatFilter = 'stock';
+      } else {
+        state.quickCatFilter = 'coin';
+      }
+      document.querySelectorAll('#quick-sym-cat-tabs [data-qcat]').forEach((b) => {
+        const act = b.getAttribute('data-qcat') === state.quickCatFilter;
+        b.className = act ? 'px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400' : 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white';
+      });
+      renderQuickSymbolsModal();
+      triggerStockSuggest();
     });
 
     // Custom Coin & Stock Form (Binance USDT, Upbit KRW, KRX Stock, US Stock/ETF)
