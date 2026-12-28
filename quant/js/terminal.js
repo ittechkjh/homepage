@@ -1656,15 +1656,16 @@
           <span id="pane-ohlcv-${paneIdx}" class="text-slate-300">--</span>
           <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>LIVE</span>
         </div>
+        <button type="button" id="pane-reset-${paneIdx}" class="qd-reset-view-btn" title="차트 자동 스케일 & 최신 캔들로 복귀">⟲</button>
         <div id="pane-timer-${paneIdx}" class="qd-candle-timer hidden"></div>
-        <div id="pane-main-${paneIdx}" class="w-full h-full"></div>
+        <div id="pane-main-${paneIdx}" class="w-full h-full tv-touch-canvas"></div>
       </div>
       ${activeSubs
         .map(
           (sub) => `
         <div class="border-t border-[#2a2e39] relative flex-shrink-0" style="height:${subHeight}px">
           <div class="pointer-events-none absolute top-1 left-2 z-10 text-[10px] font-mono-num font-bold text-slate-400">${sub.toUpperCase()}</div>
-          <div id="pane-sub-${paneIdx}-${sub}" class="w-full h-full"></div>
+          <div id="pane-sub-${paneIdx}-${sub}" class="w-full h-full tv-touch-canvas"></div>
         </div>
       `
         )
@@ -1673,6 +1674,10 @@
 
     const mainEl = document.getElementById(`pane-main-${paneIdx}`);
     const tvCol = getTvColors();
+    const isStackedScrollMobile = window.innerWidth <= 640 && (state.layout === '2h' || state.layout === '4');
+    const exitOnTouchEnd = window.LightweightCharts.TrackingModeExitMode
+      ? window.LightweightCharts.TrackingModeExitMode.OnTouchEnd
+      : 0;
     const chart = window.LightweightCharts.createChart(mainEl, {
       width: mainEl.clientWidth,
       height: mainEl.clientHeight,
@@ -1686,6 +1691,25 @@
         horzLines: { color: tvCol.grid }
       },
       crosshair: { mode: window.LightweightCharts.CrosshairMode.Normal },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: !isStackedScrollMobile
+      },
+      handleScale: {
+        axisPressedMouseMove: { time: true, price: true },
+        axisDoubleClickReset: { time: true, price: true },
+        mouseWheel: true,
+        pinch: true
+      },
+      kineticScroll: {
+        touch: true,
+        mouse: true
+      },
+      trackingMode: {
+        exitMode: exitOnTouchEnd
+      },
       rightPriceScale: {
         borderColor: tvCol.border,
         mode: pane.logScale
@@ -1698,6 +1722,15 @@
       }
     });
     pane.chart = chart;
+    if (isStackedScrollMobile) {
+      mainEl.classList.add('tv-touch-pany');
+    }
+    document.getElementById(`pane-reset-${paneIdx}`)?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      chart.priceScale('right').applyOptions({ autoScale: true });
+      chart.timeScale().fitContent();
+      setTimeout(updateTimer, 30);
+    });
 
     let mainSeries;
     if (pane.chartStyle === 'line') {
@@ -1895,6 +1928,10 @@
         height: subEl.clientHeight,
         layout: { background: { type: 'solid', color: tvCol.bg }, textColor: tvCol.text, fontFamily: 'JetBrains Mono, sans-serif' },
         grid: { vertLines: { color: tvCol.grid }, horzLines: { color: tvCol.grid } },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: { time: true, price: true } },
+        kineticScroll: { touch: true, mouse: true },
+        trackingMode: { exitMode: exitOnTouchEnd },
         rightPriceScale: { borderColor: tvCol.border },
         timeScale: { borderColor: tvCol.border, visible: false }
       });

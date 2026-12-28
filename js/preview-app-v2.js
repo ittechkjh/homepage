@@ -8939,7 +8939,7 @@ function updateQuantProModeButtons(mode) {
     const isMobile = window.innerWidth < 768;
     if (isTerm) {
       wrap.className = 'w-full rounded-xl sm:rounded-2xl overflow-hidden border border-navy-800 shadow-xl';
-      frame.setAttribute('scrolling', 'auto');
+      frame.setAttribute('scrolling', 'no');
       frame.style.height = isMobile ? 'calc(100dvh - 195px)' : 'calc(100vh - 170px)';
       frame.style.minHeight = isMobile ? '520px' : '720px';
     } else {
@@ -8985,7 +8985,7 @@ function initQuantProTab(targetMode) {
       } catch (e) {}
     });
   }
-  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal?v=20261228_01' : '/quant/?v=20261228_01';
+  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal?v=20261228_02' : '/quant/?v=20261228_02';
   const currentAttr = frame.getAttribute('src');
   if (!currentAttr) {
     updateQuantProModeButtons(targetMode === 'terminal' ? 'terminal' : 'dashboard');
@@ -9015,7 +9015,7 @@ window.addEventListener('keydown', (e) => {
 
 function switchQuantProMode(mode) {
   const frame = document.getElementById('quant-pro-frame');
-  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261228_01' : '/quant/?v=20261228_01';
+  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261228_02' : '/quant/?v=20261228_02';
   updateQuantProModeButtons(mode);
   if (frame) {
     let curPath = '';

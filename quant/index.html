@@ -60,7 +60,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/quant/css/style.css?v=20261228_01">
+  <link rel="stylesheet" href="/quant/css/style.css?v=20261228_02">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -89,7 +89,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/quant/terminal?v=20261228_01"
+        <a href="/quant/terminal?v=20261228_02"
           class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition">
           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
           <span>멀티차트 · 백테스터</span>
@@ -308,6 +308,11 @@
             </div>
             <!-- Active Drawing Hint Pill -->
             <div id="draw-hint-pill" class="hidden pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-[11px] font-extrabold text-cyan-200"></div>
+            <!-- Mobile 2D Free Pan Toggle & Reset View Floating Controls -->
+            <div class="absolute right-[72px] bottom-[30px] z-20 flex items-center gap-1">
+              <button type="button" id="btn-toggle-2d-pan" class="qd-reset-view-btn sm:hidden px-1.5 w-auto text-[10px] gap-0.5" title="모바일 상하·좌우 자유 차트 이동 전환">✥상하</button>
+              <button type="button" id="btn-reset-main-chart" class="qd-reset-view-btn" title="차트 자동 스케일 & 전체 맞춤">⟲</button>
+            </div>
             <!-- Right Price Axis Remaining Candle Countdown Badge -->
             <div id="main-candle-timer" class="qd-candle-timer hidden"></div>
 
@@ -494,9 +499,9 @@
 
   <div id="app-toast" class="toast-pill"></div>
 
-  <script src="/quant/js/indicators.js?v=20261228_01"></script>
-  <script src="/quant/js/api.js?v=20261228_01"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261228_01"></script>
-  <script src="/quant/js/app.js?v=20261228_01"></script>
+  <script src="/quant/js/indicators.js?v=20261228_02"></script>
+  <script src="/quant/js/api.js?v=20261228_02"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261228_02"></script>
+  <script src="/quant/js/app.js?v=20261228_02"></script>
 </body>
 </html>

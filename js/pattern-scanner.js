@@ -2240,6 +2240,10 @@ const PatternScannerEngine = {
                     crosshair: {
                         mode: LightweightCharts.CrosshairMode ? LightweightCharts.CrosshairMode.Normal : 1
                     },
+                    kineticScroll: { touch: true, mouse: true },
+                    trackingMode: {
+                        exitMode: LightweightCharts.TrackingModeExitMode ? LightweightCharts.TrackingModeExitMode.OnTouchEnd : 0
+                    },
                     rightPriceScale: {
                         borderColor: isLight ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)'
                     },

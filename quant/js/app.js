@@ -555,6 +555,9 @@
     subWrap.classList.remove('hidden');
 
     const cCol = getChartColors();
+    const exitOnTouchEnd = window.LightweightCharts.TrackingModeExitMode
+      ? window.LightweightCharts.TrackingModeExitMode.OnTouchEnd
+      : 0;
     const subChart = window.LightweightCharts.createChart(subWrap, {
       width: subWrap.clientWidth,
       height: subWrap.clientHeight || 135,
@@ -567,6 +570,19 @@
         vertLines: { color: cCol.grid },
         horzLines: { color: cCol.grid }
       },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: false
+      },
+      handleScale: {
+        pinch: true,
+        mouseWheel: true,
+        axisPressedMouseMove: { time: true, price: true }
+      },
+      kineticScroll: { touch: true, mouse: true },
+      trackingMode: { exitMode: exitOnTouchEnd },
       rightPriceScale: { borderColor: cCol.border },
       timeScale: { borderColor: cCol.border, visible: true, timeVisible: state.interval === '15m' || state.interval === '1h' || state.interval === '4h' }
     });
@@ -649,6 +665,13 @@
     }
 
     const cCol = getChartColors();
+    const isMobileDash = window.innerWidth < 768;
+    const allowFree2d = !isMobileDash || Boolean(state.mobileFree2dPan);
+    container.classList.toggle('btc-touch-free2d', allowFree2d);
+    container.classList.toggle('btc-touch-horz', !allowFree2d);
+    const exitOnTouchEnd = window.LightweightCharts.TrackingModeExitMode
+      ? window.LightweightCharts.TrackingModeExitMode.OnTouchEnd
+      : 0;
     const chart = window.LightweightCharts.createChart(container, {
       width: container.clientWidth,
       height: container.clientHeight,
@@ -664,6 +687,25 @@
       crosshair: {
         mode: window.LightweightCharts.CrosshairMode.Normal
       },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: allowFree2d
+      },
+      handleScale: {
+        axisPressedMouseMove: { time: true, price: true },
+        axisDoubleClickReset: { time: true, price: true },
+        mouseWheel: true,
+        pinch: true
+      },
+      kineticScroll: {
+        touch: true,
+        mouse: true
+      },
+      trackingMode: {
+        exitMode: exitOnTouchEnd
+      },
       rightPriceScale: {
         borderColor: cCol.border,
         mode: state.logScale
@@ -677,6 +719,31 @@
     });
 
     state.chart = chart;
+    const resetBtn = document.getElementById('btn-reset-main-chart');
+    if (resetBtn) {
+      resetBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        chart.priceScale('right').applyOptions({ autoScale: true });
+        chart.timeScale().fitContent();
+        setTimeout(updateMainCandleTimer, 30);
+      };
+    }
+    const freePanBtn = document.getElementById('btn-toggle-2d-pan');
+    if (freePanBtn) {
+      freePanBtn.classList.toggle('active', Boolean(state.mobileFree2dPan));
+      freePanBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        state.mobileFree2dPan = !state.mobileFree2dPan;
+        const next2d = Boolean(state.mobileFree2dPan);
+        freePanBtn.classList.toggle('active', next2d);
+        container.classList.toggle('btc-touch-free2d', next2d);
+        container.classList.toggle('btc-touch-horz', !next2d);
+        chart.applyOptions({
+          handleScroll: { horzTouchDrag: true, vertTouchDrag: next2d, mouseWheel: true, pressedMouseMove: true }
+        });
+        showToast(next2d ? '차트 상하·좌우 자유 이동 ON (페이지 스크롤 시 바깥 여백 터치)' : '좌우 차트 이동 + 상하 페이지 스크롤 모드');
+      };
+    }
 
     const candleSeries = chart.addCandlestickSeries({
       upColor: '#10b981',

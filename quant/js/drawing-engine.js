@@ -1578,14 +1578,19 @@ window.QuantDrawingEngine = (function () {
         };
       }
 
+      let tapCandidate = null;
+      let touchPanAssist = null;
+
       function onTouchStart(e) {
         lastTouchTs = Date.now();
         if (!e.touches || e.touches.length !== 1) {
           // Allow native 2-finger pinch-zoom on Lightweight Charts!
           if (dragState) dragState = null;
+          tapCandidate = null;
+          touchPanAssist = null;
           return;
         }
-        if (e.target && e.target.closest && e.target.closest('.qd-floating-stylebar')) return;
+        if (e.target && e.target.closest && (e.target.closest('.qd-floating-stylebar') || e.target.closest('.qd-reset-view-btn'))) return;
         const t = e.touches[0];
         const rect = containerEl.getBoundingClientRect();
         const x = t.clientX - rect.left;
@@ -1595,29 +1600,116 @@ window.QuantDrawingEngine = (function () {
         if (x > plotW || y > containerEl.clientHeight - 24) return;
 
         if (state.activeTool === 'cursor') {
-          // Only intercept 1-finger touch in cursor mode if touching an existing drawn line/handle;
-          // otherwise let Lightweight Charts pan smoothly!
-          const hit = hitTest(x, y, 22);
-          if (!hit) {
-            if (selectedId) {
-              selectedId = null;
-              updateFloatingStyleBar();
-              requestDraw();
-            }
+          const hit = hitTest(x, y, 20);
+          // ONLY intercept 1-finger drag if touching an ALREADY-SELECTED object (and not locked).
+          // Otherwise let Lightweight Charts receive touchstart natively so 1-finger swipes ALWAYS pan the chart!
+          if (selectedId && !state.locked && hit && hit.obj.id === selectedId) {
+            tapCandidate = null;
+            touchPanAssist = null;
+            onMouseDown(makeSynthTouchEvent(t, e));
             return;
           }
+
+          tapCandidate = {
+            hit,
+            startX: t.clientX,
+            startY: t.clientY,
+            startTs: Date.now(),
+            moved: false
+          };
+
+          const startRange = chart.timeScale().getVisibleLogicalRange();
+          touchPanAssist = startRange
+            ? {
+                startX: t.clientX,
+                startY: t.clientY,
+                startTs: Date.now(),
+                startRange: { from: startRange.from, to: startRange.to },
+                nativeClaimed: false,
+                assistActive: false
+              }
+            : null;
+          return;
         }
+
+        // Active drawing tool or Eraser: capture touch for drawing/erasing
+        tapCandidate = null;
+        touchPanAssist = null;
         onMouseDown(makeSynthTouchEvent(t, e));
       }
 
       function onTouchMove(e) {
-        if (!e.touches || e.touches.length !== 1) return;
+        if (!e.touches || e.touches.length !== 1) {
+          tapCandidate = null;
+          touchPanAssist = null;
+          return;
+        }
+        const t = e.touches[0];
+
+        if (tapCandidate) {
+          if (Math.hypot(t.clientX - tapCandidate.startX, t.clientY - tapCandidate.startY) > 9) {
+            tapCandidate.moved = true;
+          }
+        }
+
+        // Pan Assist: if user rested thumb >= 230ms before sliding (where Lightweight Charts' 240ms long-press
+        // timer blocks native panning), seamlessly pan visibleLogicalRange 1:1 with finger movement!
+        if (touchPanAssist && state.activeTool === 'cursor' && !dragState) {
+          const dx = t.clientX - touchPanAssist.startX;
+          const dy = t.clientY - touchPanAssist.startY;
+          const absDist = Math.abs(dx) + Math.abs(dy);
+          const elapsed = Date.now() - touchPanAssist.startTs;
+
+          if (!touchPanAssist.nativeClaimed && !touchPanAssist.assistActive) {
+            if (absDist >= 6 && elapsed < 225) {
+              // Native Lightweight Charts kinetic panner claimed this swipe in time!
+              touchPanAssist.nativeClaimed = true;
+            } else if (elapsed >= 225 && Math.abs(dx) >= 10 && Math.abs(dx) >= Math.abs(dy) * 0.7) {
+              touchPanAssist.assistActive = true;
+            }
+          }
+
+          if (touchPanAssist.assistActive) {
+            const plotW = Math.max(80, getPriceAreaWidth());
+            const span = touchPanAssist.startRange.to - touchPanAssist.startRange.from;
+            if (span > 1) {
+              const deltaBars = (dx / plotW) * span;
+              try {
+                chart.timeScale().setVisibleLogicalRange({
+                  from: touchPanAssist.startRange.from - deltaBars,
+                  to: touchPanAssist.startRange.to - deltaBars
+                });
+              } catch (err) {}
+              if (e.cancelable) e.preventDefault();
+            }
+            return;
+          }
+        }
+
         if (!dragState && !draft && state.activeTool === 'cursor') return;
         lastTouchTs = Date.now();
-        onMouseMove(makeSynthTouchEvent(e.touches[0], e));
+        onMouseMove(makeSynthTouchEvent(t, e));
       }
 
       function onTouchEnd(e) {
+        touchPanAssist = null;
+        if (tapCandidate && state.activeTool === 'cursor' && !dragState) {
+          const cand = tapCandidate;
+          tapCandidate = null;
+          if (!cand.moved && Date.now() - cand.startTs < 340) {
+            if (cand.hit) {
+              selectedId = cand.hit.obj.id;
+              updateFloatingStyleBar();
+              requestDraw();
+            } else if (selectedId) {
+              selectedId = null;
+              updateFloatingStyleBar();
+              requestDraw();
+            }
+          }
+          return;
+        }
+        tapCandidate = null;
         if (!dragState && !draft) return;
         lastTouchTs = Date.now();
         const t = (e.changedTouches && e.changedTouches[0]) || null;
