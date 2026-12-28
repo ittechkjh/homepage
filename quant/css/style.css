@@ -550,11 +550,51 @@ html.light-theme .qd-flyout-item.active {
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
+  max-width: calc(100% - 12px);
+  overflow-x: auto;
+  white-space: nowrap;
   border-radius: 10px;
   background: rgba(11, 15, 25, 0.94);
   border: 1px solid #1e294b;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(8px);
+}
+
+@media (max-width: 639px) {
+  #quant-main-wrap {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.75rem;
+  }
+  .terminal-card {
+    padding: 0.875rem !important;
+    border-radius: 14px;
+  }
+  .chart-mode-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .tf-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  #draw-toolbar .qd-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 3px;
+  }
+  #draw-toolbar .qd-tool-btn {
+    width: 33px;
+    height: 33px;
+    flex-shrink: 0;
+  }
+  .qd-hint-pill {
+    max-width: calc(100% - 20px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 10px;
+    padding: 3px 10px;
+  }
 }
 
 html.light-theme .qd-floating-stylebar {

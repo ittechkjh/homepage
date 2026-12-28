@@ -1265,3 +1265,36 @@ html.theme-light #journalTab .portfolio-health-box {
     border: 1px solid #bae6fd !important;
     color: #0369a1 !important;
 }
+
+/* Mobile Analyzer Readability & Card Spacing */
+@media (max-width: 640px) {
+    .upload-card {
+        padding: 18px 14px;
+        margin-bottom: 16px;
+    }
+    .upload-title {
+        white-space: normal;
+        word-break: keep-all;
+        font-size: 0.95rem;
+        line-height: 1.35;
+    }
+    .upload-desc {
+        font-size: 0.76rem;
+        margin-bottom: 12px;
+    }
+    .analyzer-subtab {
+        padding: 8px 11px;
+        font-size: 0.78rem;
+    }
+    table {
+        font-size: 0.76rem;
+    }
+    table th,
+    table td {
+        padding: 8px 10px;
+    }
+    .settings-action-btn {
+        padding: 12px 14px;
+        gap: 12px;
+    }
+}

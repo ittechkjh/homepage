@@ -262,9 +262,21 @@ window.QuantDrawingEngine = (function () {
           openGroupId = gid;
           const menu = document.createElement('div');
           menu.className = 'qd-flyout-menu';
-          const maxTop = Math.max(12, window.innerHeight - 290);
-          menu.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
-          menu.style.left = `${rect.right + 8}px`;
+          const isHorizBar = toolbarEl.clientWidth > toolbarEl.clientHeight * 1.5;
+          const menuW = Math.min(238, window.innerWidth - 16);
+          menu.style.width = `${menuW}px`;
+          if (isHorizBar) {
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const topPos = spaceBelow >= 240 ? rect.bottom + 6 : Math.max(8, rect.top - 250);
+            const leftPos = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left));
+            menu.style.top = `${topPos}px`;
+            menu.style.left = `${leftPos}px`;
+          } else {
+            const maxTop = Math.max(12, window.innerHeight - 290);
+            const leftPos = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right + 8));
+            menu.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
+            menu.style.left = `${leftPos}px`;
+          }
           menu.innerHTML = groupObj.tools
             .map((t) => {
               const act = controller.getState().activeTool === t.id;
@@ -745,19 +757,21 @@ window.QuantDrawingEngine = (function () {
         return coords.map((c, idx) => ({ x: c.x, y: c.y, idx }));
       }
 
-      function hitTest(mx, my) {
+      function hitTest(mx, my, customTol) {
         if (state.hidden) return null;
         const store = getStore();
         const list = (store && store.objects) || [];
         const plotW = getPriceAreaWidth();
+        const baseTol = customTol || 13;
 
         // 1. Check handles of currently selected object first
         if (selectedId && !state.locked) {
           const selObj = list.find((o) => o.id === selectedId);
           if (selObj) {
             const handles = getObjectScreenHandles(selObj, plotW);
+            const handleTol = customTol ? Math.max(16, customTol) : 10;
             for (const h of handles) {
-              if (Math.hypot(mx - h.x, my - h.y) <= 9) {
+              if (Math.hypot(mx - h.x, my - h.y) <= handleTol) {
                 return { mode: 'handle', obj: selObj, handleIdx: h.idx };
               }
             }
@@ -770,7 +784,7 @@ window.QuantDrawingEngine = (function () {
           const pts = (obj.points || []).map(pointToXY);
           if (pts.some((p) => !p)) continue;
 
-          const tol = 13;
+          const tol = baseTol;
           // Direct hit on any anchor vertex of the object
           for (let ap = 0; ap < pts.length; ap++) {
             if (Math.hypot(mx - pts[ap].x, my - pts[ap].y) <= tol) return { mode: 'move', obj };
@@ -1242,9 +1256,11 @@ window.QuantDrawingEngine = (function () {
       }
 
       let draftDownXY = null;
+      let lastTouchTs = 0;
 
       // Mouse Interaction (Capture phase on outerEl so our handler runs BEFORE Lightweight Charts!)
       function onMouseDown(e) {
+        if (!e._fromTouch && Date.now() - lastTouchTs < 450) return;
         if (e.button !== 0) return;
         if (e.target && e.target.closest && e.target.closest('.qd-floating-stylebar')) return;
 
@@ -1254,12 +1270,13 @@ window.QuantDrawingEngine = (function () {
         const plotW = getPriceAreaWidth();
         if (x > plotW || y > containerEl.clientHeight - 24) return; // Allow native axis scale dragging!
 
+        const hitTol = e._touchTol || undefined;
         const pt = xyToPoint(x, y);
         cursorPt = pt;
 
         // 0. Eraser Mode: Click any drawn object to delete it immediately
         if (state.activeTool === 'eraser') {
-          const hit = hitTest(x, y);
+          const hit = hitTest(x, y, hitTol);
           if (hit) {
             e.stopPropagation();
             e.preventDefault();
@@ -1279,7 +1296,7 @@ window.QuantDrawingEngine = (function () {
 
         // 1. Cursor Mode: Hit-test handles / objects for selection & dragging
         if (state.activeTool === 'cursor') {
-          const hit = hitTest(x, y);
+          const hit = hitTest(x, y, hitTol);
           if (hit) {
             e.stopPropagation();
             e.preventDefault();
@@ -1400,6 +1417,7 @@ window.QuantDrawingEngine = (function () {
       }
 
       function onMouseMove(e) {
+        if (!e._fromTouch && Date.now() - lastTouchTs < 450) return;
         const { x, y } = getLocalMouse(e);
         if (!dragState && (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight)) return;
         cursorPt = xyToPoint(x, y, dragState && dragState.mode === 'move');
@@ -1457,6 +1475,7 @@ window.QuantDrawingEngine = (function () {
       }
 
       function onMouseUp(e) {
+        if (e && !e._fromTouch && Date.now() - lastTouchTs < 450) return;
         if (dragState) {
           const finishBrush = dragState.mode === 'brush';
           const didMove = Boolean(dragState.moved);
@@ -1542,11 +1561,78 @@ window.QuantDrawingEngine = (function () {
         }
       }
 
+      function makeSynthTouchEvent(touch, origEvent) {
+        return {
+          _fromTouch: true,
+          _touchTol: 22,
+          button: 0,
+          clientX: touch.clientX,
+          clientY: touch.clientY,
+          target: origEvent.target,
+          preventDefault() {
+            if (origEvent.cancelable) origEvent.preventDefault();
+          },
+          stopPropagation() {
+            origEvent.stopPropagation();
+          }
+        };
+      }
+
+      function onTouchStart(e) {
+        lastTouchTs = Date.now();
+        if (!e.touches || e.touches.length !== 1) {
+          // Allow native 2-finger pinch-zoom on Lightweight Charts!
+          if (dragState) dragState = null;
+          return;
+        }
+        if (e.target && e.target.closest && e.target.closest('.qd-floating-stylebar')) return;
+        const t = e.touches[0];
+        const rect = containerEl.getBoundingClientRect();
+        const x = t.clientX - rect.left;
+        const y = t.clientY - rect.top;
+        if (x < 0 || y < 0 || x > containerEl.clientWidth || y > containerEl.clientHeight) return;
+        const plotW = getPriceAreaWidth();
+        if (x > plotW || y > containerEl.clientHeight - 24) return;
+
+        if (state.activeTool === 'cursor') {
+          // Only intercept 1-finger touch in cursor mode if touching an existing drawn line/handle;
+          // otherwise let Lightweight Charts pan smoothly!
+          const hit = hitTest(x, y, 22);
+          if (!hit) {
+            if (selectedId) {
+              selectedId = null;
+              updateFloatingStyleBar();
+              requestDraw();
+            }
+            return;
+          }
+        }
+        onMouseDown(makeSynthTouchEvent(t, e));
+      }
+
+      function onTouchMove(e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (!dragState && !draft && state.activeTool === 'cursor') return;
+        lastTouchTs = Date.now();
+        onMouseMove(makeSynthTouchEvent(e.touches[0], e));
+      }
+
+      function onTouchEnd(e) {
+        if (!dragState && !draft) return;
+        lastTouchTs = Date.now();
+        const t = (e.changedTouches && e.changedTouches[0]) || null;
+        if (t) onMouseUp(makeSynthTouchEvent(t, e));
+        else onMouseUp({ _fromTouch: true });
+      }
+
       outerEl.addEventListener('mousedown', onMouseDown, true);
       window.addEventListener('mousemove', onMouseMove, true);
       outerEl.addEventListener('contextmenu', onContextMenu, true);
       window.addEventListener('mouseup', onMouseUp);
       outerEl.addEventListener('dblclick', onDblClick, true);
+      outerEl.addEventListener('touchstart', onTouchStart, { capture: true, passive: false });
+      window.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+      window.addEventListener('touchend', onTouchEnd, { capture: false, passive: false });
 
       // Re-draw synchronously whenever Lightweight Charts pans, zooms, or resizes
       chart.timeScale().subscribeVisibleLogicalRangeChange(requestDraw);
@@ -1604,6 +1690,9 @@ window.QuantDrawingEngine = (function () {
           outerEl.removeEventListener('contextmenu', onContextMenu, true);
           window.removeEventListener('mouseup', onMouseUp);
           outerEl.removeEventListener('dblclick', onDblClick, true);
+          outerEl.removeEventListener('touchstart', onTouchStart, true);
+          window.removeEventListener('touchmove', onTouchMove, true);
+          window.removeEventListener('touchend', onTouchEnd, false);
           ro.disconnect();
           canvas.remove();
           styleBar.remove();

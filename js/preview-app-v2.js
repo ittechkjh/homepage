@@ -8924,27 +8924,28 @@ function updateQuantProModeButtons(mode) {
 
   if (dashBtn) {
     dashBtn.className = !isTerm
-      ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
-      : 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
+      ? 'flex-1 sm:flex-initial justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm whitespace-nowrap'
+      : 'flex-1 sm:flex-initial justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40 whitespace-nowrap';
   }
   if (termBtn) {
     termBtn.className = isTerm
-      ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm'
-      : 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40';
+      ? 'flex-1 sm:flex-initial justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-sm whitespace-nowrap'
+      : 'flex-1 sm:flex-initial justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-navy-950/80 border border-navy-800 text-slate-300 hover:text-white hover:border-cyan-500/40 whitespace-nowrap';
   }
   if (extLink) {
     extLink.setAttribute('href', isTerm ? '/quant/terminal' : '/quant/');
   }
   if (wrap && frame) {
+    const isMobile = window.innerWidth < 768;
     if (isTerm) {
-      wrap.className = 'w-full rounded-2xl overflow-hidden border border-navy-800 shadow-xl';
+      wrap.className = 'w-full rounded-xl sm:rounded-2xl overflow-hidden border border-navy-800 shadow-xl';
       frame.setAttribute('scrolling', 'auto');
-      frame.style.height = 'calc(100vh - 170px)';
-      frame.style.minHeight = '720px';
+      frame.style.height = isMobile ? 'calc(100dvh - 195px)' : 'calc(100vh - 170px)';
+      frame.style.minHeight = isMobile ? '520px' : '720px';
     } else {
       wrap.className = 'w-full';
       frame.setAttribute('scrolling', 'no');
-      frame.style.minHeight = '1180px';
+      frame.style.minHeight = isMobile ? '980px' : '1180px';
     }
   }
 }
@@ -8984,7 +8985,7 @@ function initQuantProTab(targetMode) {
       } catch (e) {}
     });
   }
-  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal?v=20261227_06' : '/quant/?v=20261227_06';
+  const desiredSrc = (targetMode === 'terminal') ? '/quant/terminal?v=20261228_01' : '/quant/?v=20261228_01';
   const currentAttr = frame.getAttribute('src');
   if (!currentAttr) {
     updateQuantProModeButtons(targetMode === 'terminal' ? 'terminal' : 'dashboard');
@@ -9014,7 +9015,7 @@ window.addEventListener('keydown', (e) => {
 
 function switchQuantProMode(mode) {
   const frame = document.getElementById('quant-pro-frame');
-  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261227_06' : '/quant/?v=20261227_06';
+  const nextSrc = (mode === 'terminal') ? '/quant/terminal?v=20261228_01' : '/quant/?v=20261228_01';
   updateQuantProModeButtons(mode);
   if (frame) {
     let curPath = '';

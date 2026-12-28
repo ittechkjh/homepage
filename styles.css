@@ -1905,3 +1905,62 @@ html.theme-light #mobile-all-menu-drawer .text-white {
 html.theme-light #mobile-all-menu-drawer .text-slate-400 {
   color: #475569 !important;
 }
+
+/* ==========================================================================
+   20. Comprehensive Mobile Readability, Safe-Area & Touch Comfort Polish
+   ========================================================================== */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    word-break: keep-all;
+  }
+
+  .mobile-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  main {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Prevent iOS Safari involuntary page zoom when tapping inputs/selects */
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable modal sizing & padding on small smartphone screens */
+  #post-detail-modal > div,
+  #new-post-modal > div,
+  #edit-post-modal > div,
+  #legal-policy-modal > div,
+  #modal-pnl-verification > div {
+    border-radius: 1.25rem !important;
+    max-height: 88dvh !important;
+  }
+
+  #post-detail-modal > div > div,
+  #new-post-modal form,
+  #edit-post-modal form {
+    padding: 1rem !important;
+  }
+
+  /* Horizontal scroll comfort on sub-tab & category bars */
+  #forum-category-tabs,
+  .analyzer-subnav {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #forum-category-tabs::-webkit-scrollbar,
+  .analyzer-subnav::-webkit-scrollbar {
+    display: none;
+  }
+}

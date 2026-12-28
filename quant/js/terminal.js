@@ -2145,10 +2145,27 @@
           state.panes.forEach((pn) => pn.drawOverlay && pn.drawOverlay.requestDraw());
         }
       });
+      div.addEventListener('touchstart', () => {
+        if (state.activePaneIdx !== i) {
+          state.activePaneIdx = i;
+          grid.querySelectorAll('.chart-pane').forEach((el, idx) => el.classList.toggle('active-pane', idx === i));
+          syncTopToolbarToActivePane();
+          state.panes.forEach((pn) => pn.drawOverlay && pn.drawOverlay.requestDraw());
+        }
+      }, { passive: true });
       grid.appendChild(div);
       renderPane(i);
     }
     syncTopToolbarToActivePane();
+  }
+
+  function toggleMobileWatchlist(forceState) {
+    const sb = document.getElementById('right-sidebar');
+    const bd = document.getElementById('mobile-wl-backdrop');
+    if (!sb) return;
+    const next = typeof forceState === 'boolean' ? forceState : !sb.classList.contains('mobile-open');
+    sb.classList.toggle('mobile-open', next);
+    bd?.classList.toggle('hidden', !next);
   }
 
   function selectSymbolIntoActivePane(rawItem) {
@@ -2163,6 +2180,7 @@
     p.backtestMarkers = [];
     p.drawings = loadDrawingsForSymbol(item.symbol);
     if (state.replay.active) stopReplay();
+    toggleMobileWatchlist(false);
     saveWorkspaceState(false);
     syncTopToolbarToActivePane();
     renderWatchlist();
@@ -2806,9 +2824,9 @@
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
       else document.exitFullscreen?.().catch(() => {});
     });
-    document.getElementById('btn-mobile-wl')?.addEventListener('click', () => {
-      document.getElementById('right-sidebar')?.classList.toggle('mobile-open');
-    });
+    document.getElementById('btn-mobile-wl')?.addEventListener('click', () => toggleMobileWatchlist());
+    document.getElementById('btn-close-mobile-wl')?.addEventListener('click', () => toggleMobileWatchlist(false));
+    document.getElementById('mobile-wl-backdrop')?.addEventListener('click', () => toggleMobileWatchlist(false));
   }
 
   document.addEventListener('DOMContentLoaded', () => {

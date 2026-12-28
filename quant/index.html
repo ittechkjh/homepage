@@ -60,7 +60,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/quant/css/style.css?v=20261227_02">
+  <link rel="stylesheet" href="/quant/css/style.css?v=20261228_01">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -89,7 +89,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/quant/terminal?v=20261227_06"
+        <a href="/quant/terminal?v=20261228_01"
           class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition">
           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
           <span>멀티차트 · 백테스터</span>
@@ -255,51 +255,51 @@
          ====================================================================== -->
     <section id="chart-workstation" class="terminal-card p-4 sm:p-5">
       <!-- Top Chart Header: Exchange Switch + Timeframes + Overlays -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3.5 mb-3 border-b border-[#1f293d]">
-        <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3 pb-3 mb-2.5 sm:mb-3 border-b border-[#1f293d]">
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Exchange Market Switch (100% Native Open-Source Canvas Engine) -->
-          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0a0d14] border border-[#1f293d]" id="exchange-market-tabs">
-            <button type="button" data-market="BINANCE" class="chart-mode-btn active">바이낸스 BTC/USDT</button>
-            <button type="button" data-market="UPBIT" class="chart-mode-btn">업비트 KRW-BTC</button>
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0a0d14] border border-[#1f293d] w-full sm:w-auto" id="exchange-market-tabs">
+            <button type="button" data-market="BINANCE" class="chart-mode-btn active flex-1 sm:flex-initial text-center">바이낸스 BTC/USDT</button>
+            <button type="button" data-market="UPBIT" class="chart-mode-btn flex-1 sm:flex-initial text-center">업비트 KRW-BTC</button>
           </div>
 
           <!-- Quant Timeframes -->
-          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[#0a0d14] border border-[#1f293d]" id="tf-selector">
-            <button type="button" data-tf="15m" class="tf-btn">15M</button>
-            <button type="button" data-tf="1h" class="tf-btn">1H</button>
-            <button type="button" data-tf="4h" class="tf-btn">4H</button>
-            <button type="button" data-tf="1d" class="tf-btn active">1D</button>
-            <button type="button" data-tf="1w" class="tf-btn">1W</button>
+          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[#0a0d14] border border-[#1f293d] w-full sm:w-auto justify-between sm:justify-start" id="tf-selector">
+            <button type="button" data-tf="15m" class="tf-btn flex-1 sm:flex-initial text-center">15M</button>
+            <button type="button" data-tf="1h" class="tf-btn flex-1 sm:flex-initial text-center">1H</button>
+            <button type="button" data-tf="4h" class="tf-btn flex-1 sm:flex-initial text-center">4H</button>
+            <button type="button" data-tf="1d" class="tf-btn active flex-1 sm:flex-initial text-center">1D</button>
+            <button type="button" data-tf="1w" class="tf-btn flex-1 sm:flex-initial text-center">1W</button>
           </div>
         </div>
 
         <!-- Overlay Toggles + Fullscreen -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <div class="flex flex-wrap items-center gap-1.5" id="overlay-controls">
-            <button type="button" data-overlay="targets" class="overlay-chip active">매수/매도 타점</button>
-            <button type="button" data-overlay="ema" class="overlay-chip active">EMA 20·50·200</button>
-            <button type="button" data-overlay="bb" class="overlay-chip">볼린저밴드</button>
-            <button type="button" data-overlay="ichimoku" class="overlay-chip">일목균형표</button>
-            <button type="button" data-overlay="fib" class="overlay-chip">피보나치</button>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex items-center gap-1.5 flex-nowrap" id="overlay-controls">
+            <button type="button" data-overlay="targets" class="overlay-chip active whitespace-nowrap">매수/매도 타점</button>
+            <button type="button" data-overlay="ema" class="overlay-chip active whitespace-nowrap">EMA 20·50·200</button>
+            <button type="button" data-overlay="bb" class="overlay-chip whitespace-nowrap">볼린저밴드</button>
+            <button type="button" data-overlay="ichimoku" class="overlay-chip whitespace-nowrap">일목균형표</button>
+            <button type="button" data-overlay="fib" class="overlay-chip whitespace-nowrap">피보나치</button>
           </div>
           <button id="btn-fullscreen-chart" type="button" title="차트 전체화면"
-            class="px-2.5 py-1 rounded-lg bg-[#161d2d] hover:bg-[#1e293b] border border-[#2d3b55] text-slate-300 text-[11px] font-bold inline-flex items-center gap-1">
+            class="px-2.5 py-1 rounded-lg bg-[#161d2d] hover:bg-[#1e293b] border border-[#2d3b55] text-slate-300 text-[11px] font-bold inline-flex items-center gap-1 flex-shrink-0">
             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">전체화면</span>
           </button>
         </div>
       </div>
 
-      <!-- QUANT CHART (Left Expandable Drawing Toolbar + Crosshair HUD + Main Chart + Synced RSI/MACD Pane) -->
-      <div id="quant-chart-layout" class="flex gap-2.5">
-        <!-- Left Vertical Drawing Toolbar (Populated dynamically by drawing-engine.js) -->
-        <div id="draw-toolbar" class="flex flex-col items-center gap-1 p-1.5 rounded-xl bg-[#0b0f19] border border-[#1f293d] flex-shrink-0"></div>
+      <!-- QUANT CHART (Horizontal Touch Toolbar on Mobile / Vertical Sidebar on PC + Main Chart + Synced RSI/MACD Pane) -->
+      <div id="quant-chart-layout" class="flex flex-col sm:flex-row gap-2 sm:gap-2.5">
+        <!-- Drawing Toolbar (Populated dynamically by drawing-engine.js) -->
+        <div id="draw-toolbar" class="flex flex-row sm:flex-col items-center gap-1 p-1 sm:p-1.5 rounded-xl bg-[#0b0f19] border border-[#1f293d] flex-shrink-0 overflow-x-auto no-scrollbar"></div>
 
         <!-- Chart Stack (Main Candlestick + Synchronized RSI/MACD Sub-Pane) -->
         <div class="flex-1 min-w-0 flex flex-col gap-2">
           <div class="relative rounded-xl overflow-hidden bg-[#0b0f19] border border-[#1f293d]">
             <!-- Live OHLCV Crosshair HUD -->
-            <div id="chart-hud" class="pointer-events-none absolute top-2 left-2.5 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num bg-[#0b0f19]/80 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-[#1f293d]/80">
+            <div id="chart-hud" class="pointer-events-none absolute top-1.5 sm:top-2 left-2 z-10 flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] font-mono-num bg-[#0b0f19]/80 backdrop-blur-sm px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border border-[#1f293d]/80 max-w-[calc(100%-68px)]">
               <span id="hud-symbol-label" class="font-extrabold text-white">BTCUSDT</span>
               <span id="hud-ohlcv" class="text-slate-300">O -- H -- L -- C --</span>
               <span id="hud-ws-badge" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
@@ -311,7 +311,7 @@
             <!-- Right Price Axis Remaining Candle Countdown Badge -->
             <div id="main-candle-timer" class="qd-candle-timer hidden"></div>
 
-            <div id="tv-chart-container" class="w-full h-[380px] sm:h-[440px]"></div>
+            <div id="tv-chart-container" class="w-full h-[320px] sm:h-[440px]"></div>
           </div>
 
           <!-- Synchronized Lower Indicator Sub-Pane (RSI / MACD) -->
@@ -494,9 +494,9 @@
 
   <div id="app-toast" class="toast-pill"></div>
 
-  <script src="/quant/js/indicators.js?v=20261227_06"></script>
-  <script src="/quant/js/api.js?v=20261227_06"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261227_06"></script>
-  <script src="/quant/js/app.js?v=20261227_06"></script>
+  <script src="/quant/js/indicators.js?v=20261228_01"></script>
+  <script src="/quant/js/api.js?v=20261228_01"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261228_01"></script>
+  <script src="/quant/js/app.js?v=20261228_01"></script>
 </body>
 </html>

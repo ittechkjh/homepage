@@ -57,9 +57,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/quant/css/terminal.css?v=20261227_06">
+  <link rel="stylesheet" href="/quant/css/terminal.css?v=20261228_01">
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none tv-app-body">
 
   <!-- ========================================================================
        1. CRYTOPNL MULTI-CHART TOP TOOLBAR
@@ -157,11 +157,11 @@
       <span id="btn-save-label" class="hidden xl:inline text-[11px]">자동저장됨</span>
     </button>
 
-    <button id="btn-export-backup" type="button" class="tv-btn" title="설정·관심종목·차트 작도 JSON 파일로 백업">
+    <button id="btn-export-backup" type="button" class="tv-btn hidden sm:inline-flex" title="설정·관심종목·차트 작도 JSON 파일로 백업">
       <i data-lucide="download" class="w-3.5 h-3.5"></i>
     </button>
 
-    <button id="btn-import-backup" type="button" class="tv-btn" title="백업한 JSON 파일 불러오기">
+    <button id="btn-import-backup" type="button" class="tv-btn hidden sm:inline-flex" title="백업한 JSON 파일 불러오기">
       <i data-lucide="upload" class="w-3.5 h-3.5"></i>
     </button>
     <input id="input-import-backup" type="file" accept="application/json,.json" class="hidden">
@@ -175,22 +175,23 @@
       <i data-lucide="camera" class="w-3.5 h-3.5"></i>
     </button>
 
-    <button id="btn-fullscreen" type="button" class="tv-btn" title="전체화면">
+    <button id="btn-fullscreen" type="button" class="tv-btn hidden sm:inline-flex" title="전체화면">
       <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
     </button>
 
-    <button id="btn-mobile-wl" type="button" class="tv-btn lg:hidden" title="관심종목 / 알림 패널">
-      <i data-lucide="list" class="w-4 h-4"></i>
+    <button id="btn-mobile-wl" type="button" class="tv-btn lg:hidden tv-mobile-wl-trigger" title="관심종목 (코인·주식) 및 알림 열기">
+      <i data-lucide="list" class="w-4 h-4 text-cyan-400"></i>
+      <span class="text-[11px] font-extrabold">종목</span>
     </button>
   </header>
 
   <!-- ========================================================================
        2. MAIN WORKSPACE BODY (LEFT TOOLS + CENTER CHARTS/DRAWER + RIGHT WATCHLIST)
        ======================================================================== -->
-  <div class="flex-1 flex min-h-0 overflow-hidden">
+  <div class="flex-1 flex min-h-0 overflow-hidden tv-workspace-body">
 
-    <!-- LEFT EXPANDABLE DRAWING TOOLBAR (Populated dynamically by drawing-engine.js) -->
-    <aside class="tv-leftbar" id="left-draw-bar"></aside>
+    <!-- LEFT EXPANDABLE DRAWING TOOLBAR (Vertical on PC, Horizontal Touch Bar on Mobile) -->
+    <aside class="tv-leftbar no-scrollbar" id="left-draw-bar"></aside>
 
     <!-- CENTER: REPLAY BAR + MULTI-CHART GRID + COLLAPSIBLE BOTTOM STRATEGY TESTER -->
     <div class="flex-1 flex flex-col min-w-0 min-h-0">
@@ -227,24 +228,26 @@
 
       <!-- Bottom Collapsible Strategy Tester Drawer -->
       <div id="bottom-drawer" class="tv-bottom-drawer h-[34px] flex flex-col">
-        <div class="h-[34px] px-3 flex items-center justify-between border-b border-[#2a2e39]/70 flex-shrink-0">
-          <div class="flex items-center gap-3">
-            <button id="btn-toggle-drawer" type="button" class="text-xs font-extrabold text-[#d1d4dc] hover:text-white flex items-center gap-1.5">
+        <div class="h-[34px] px-2.5 sm:px-3 flex items-center justify-between gap-2 border-b border-[#2a2e39]/70 flex-shrink-0 overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-1.5 sm:gap-3 flex-nowrap">
+            <button id="btn-toggle-drawer" type="button" class="text-xs font-extrabold text-[#d1d4dc] hover:text-white flex items-center gap-1 whitespace-nowrap">
               <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>퀀트 전략 시뮬레이터 (백테스터)</span>
+              <span class="hidden sm:inline">퀀트 전략 시뮬레이터 (백테스터)</span>
+              <span class="sm:hidden">전략 백테스터</span>
               <i id="drawer-chevron" data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-400"></i>
             </button>
-            <select id="sel-strategy" class="h-6 px-2 rounded bg-[#131722] border border-[#2a2e39] text-[11px] font-bold text-slate-200 focus:outline-none">
+            <select id="sel-strategy" class="h-6 px-1.5 sm:px-2 rounded bg-[#131722] border border-[#2a2e39] text-[11px] font-bold text-slate-200 focus:outline-none max-w-[140px] sm:max-w-none">
               <option value="supertrend">SuperTrend(10,3) 추세추종</option>
               <option value="ema_cross">EMA 20/50 골든·데드크로스</option>
               <option value="rsi_reversion">RSI(14) 32/68 역추세</option>
               <option value="bb_bounce">볼린저밴드 하단 반등</option>
               <option value="macd_cross">MACD 히스토그램 전환</option>
             </select>
-            <button id="btn-run-backtest" type="button" class="h-6 px-2.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold">
-              백테스트 실행 &amp; 차트 표시
+            <button id="btn-run-backtest" type="button" class="h-6 px-2.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold whitespace-nowrap">
+              <span class="hidden sm:inline">백테스트 실행 &amp; 차트 표시</span>
+              <span class="sm:hidden">실행</span>
             </button>
-            <label class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+            <label class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer whitespace-nowrap">
               <input id="chk-bt-markers" type="checkbox" checked class="accent-cyan-500">
               <span>매수/매도 마커 표시</span>
             </label>
@@ -267,15 +270,21 @@
       </div>
     </div>
 
+    <!-- Mobile Backdrop for Watchlist Slide-Over -->
+    <div id="mobile-wl-backdrop" class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[1px] lg:hidden"></div>
+
     <!-- RIGHT SIDEBAR: WATCHLIST (CRYPTO + STOCKS) & UNLIMITED ALERTS -->
     <aside id="right-sidebar" class="tv-rightbar">
       <!-- Tabs -->
-      <div class="h-9 flex border-b border-[#2a2e39] flex-shrink-0">
-        <button type="button" data-rtab="watchlist" class="flex-1 text-xs font-extrabold text-white border-b-2 border-[#2962ff]">
+      <div class="h-9 flex items-center border-b border-[#2a2e39] flex-shrink-0">
+        <button type="button" data-rtab="watchlist" class="h-full flex-1 text-xs font-extrabold text-white border-b-2 border-[#2962ff]">
           관심종목
         </button>
-        <button type="button" data-rtab="alerts" class="flex-1 text-xs font-bold text-[#787b86] hover:text-white border-b-2 border-transparent">
+        <button type="button" data-rtab="alerts" class="h-full flex-1 text-xs font-bold text-[#787b86] hover:text-white border-b-2 border-transparent">
           알림 <span id="rtab-alert-cnt" class="font-mono-num text-[10px] ml-0.5">(0)</span>
+        </button>
+        <button id="btn-close-mobile-wl" type="button" class="lg:hidden h-full px-3 text-slate-400 hover:text-white flex items-center justify-center" title="패널 닫기">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
@@ -484,9 +493,9 @@
 
   <div id="tv-toast" class="tv-toast"></div>
 
-  <script src="/quant/js/indicators.js?v=20261227_06"></script>
-  <script src="/quant/js/terminal-engine.js?v=20261227_06"></script>
-  <script src="/quant/js/drawing-engine.js?v=20261227_06"></script>
-  <script src="/quant/js/terminal.js?v=20261227_06"></script>
+  <script src="/quant/js/indicators.js?v=20261228_01"></script>
+  <script src="/quant/js/terminal-engine.js?v=20261228_01"></script>
+  <script src="/quant/js/drawing-engine.js?v=20261228_01"></script>
+  <script src="/quant/js/terminal.js?v=20261228_01"></script>
 </body>
 </html>
