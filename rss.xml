@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Mon, 28 Dec 2026 19:57:50 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 01:37:35 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[🔭 [코인 전망] 비트코인 5만 달러 일시 돌파 직후 롱 청산 사태… 과거 폭락장 15번의 팩트체크와 3대 매매 대응 전략]]></title>
+      <link>https://crytopnl.com/posts/forecast-20261228-1122</link>
+      <description><![CDATA[현재 암호화폐 시장은 단기 급등 이후 맞이한 변곡점에서 강한 흔들림을 겪고 있습니다. 비트코인이 5만 달러 선을 일시적으로 상향 돌파했다가 곧바로 매물 압박을 받으며 밀려난 직후, 롱 포지션 청산 규모가 급증하며 투자자들의 심리가 크게 흔들리고 있습니다. 이번 주말과 연말을 앞둔 시점에서 과연 이 반등을 어디까지 신뢰해야 할지, 과거 유사한 폭락장 이후의 ...]]></description>
+      <category><![CDATA[🔭 코인 전망]]></category>
+      <author><![CDATA[크립토 퀀트 전망팀]]></author>
+      <pubDate>Mon, 28 Dec 2026 22:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261228-1122</guid>
+    </item>
     <item>
       <title><![CDATA[🔭 [코인 전망] 비트코인 단기 보유자 수익률과 온체인 수급으로 보는 연말·연초 변곡점 분석]]></title>
       <link>https://crytopnl.com/posts/forecast-20261228-1108</link>
@@ -438,15 +447,6 @@
       <author><![CDATA[10년차 재테크 에디터]]></author>
       <pubDate>Sun, 06 Dec 2026 09:00:00 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261204-1505</guid>
-    </item>
-    <item>
-      <title><![CDATA[🔭 [코인 전망] 비트코인 급락과 유동성 경색: $55K 저항선 돌파 여부와 $40K 하방 시나리오 분석]]></title>
-      <link>https://crytopnl.com/posts/forecast-20261204-1523</link>
-      <description><![CDATA[### 1. 도입부 최근 비트코인 시장은 단기 고점 대비 약 14~15%에 달하는 강한 하락 파동을 겪으며 주봉 및 일봉 단위의 대형 변곡점에 직면했습니다. 시장 내부에서는 AI 해킹 우려나 양자 컴퓨터 이슈 등 외부 악재들이 낙폭의 원인으로 거론되고 있으나, 퀀트 관점에서 본 본질적인 원인은 **거래소 내 유동성 경색, 미결제약정(OI) 및 레버리지의 기...]]></description>
-      <category><![CDATA[🔭 코인 전망]]></category>
-      <author><![CDATA[크립토 퀀트 전망팀]]></author>
-      <pubDate>Sat, 05 Dec 2026 22:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/forecast-20261204-1523</guid>
     </item>
     <item>
       <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
