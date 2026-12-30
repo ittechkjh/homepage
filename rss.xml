@@ -5,7 +5,7 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Wed, 30 Dec 2026 02:37:15 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 07:49:40 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
     <item>
       <title><![CDATA[[재테크 팁] 한 해 동안 내 자산이 무너진 이유와 투자자의 심리 사이클]]></title>
@@ -449,13 +449,13 @@
       <guid isPermaLink="true">https://crytopnl.com/posts/perspective-20261207-1141</guid>
     </item>
     <item>
-      <title><![CDATA[[재테크 팁] "억울하게 세금 폭탄 맞았습니다" 일반인·직장인 세무조사 3가지 치명적 실수와 소명 노하우]]></title>
-      <link>https://crytopnl.com/posts/finance-20261204-1512</link>
-      <description><![CDATA["나는 세금 꼬박꼬박 내는 평범한 직장인인데 세무조사와 무슨 상관이 있겠어?" "잘못한 게 없으니 국세청 조사관이 물어볼 때 사실대로 솔직하게 대답하면 되겠지." 혹시 지금 이렇게 생각하고 계신가요? 과거에는 세무조사가 대기업이나 고소득 사업자, 일부 부자들만의 전유물로 여겨졌지만, 최근 들어 일반 직장인이나 실수요자를 대상으로 한 자금출처 조사 및 증여세...]]></description>
-      <category><![CDATA[💰 재테크 팁]]></category>
-      <author><![CDATA[10년차 재테크 에디터]]></author>
-      <pubDate>Sun, 06 Dec 2026 22:00:00 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261204-1512</guid>
+      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
+      <link>https://crytopnl.com/posts/1788484987748</link>
+      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
+      <category><![CDATA[💬 자유 토론]]></category>
+      <author><![CDATA[admin]]></author>
+      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
