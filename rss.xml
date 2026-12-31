@@ -5,8 +5,17 @@
     <link>https://crytopnl.com/</link>
     <description>국내 1위 무서버 브라우저 로컬 암호화 코인 손익분석기 및 실시간 퀀트 시황 리포트</description>
     <language>ko-KR</language>
-    <lastBuildDate>Thu, 31 Dec 2026 02:29:47 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 17:06:44 GMT</lastBuildDate>
     <atom:link href="https://crytopnl.com/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title><![CDATA[[재테크 팁] "같은 연봉인데 왜 나만 세금 더 낼까?" 13월의 월급 챙기는 연말정산 절세 총정리]]></title>
+      <link>https://crytopnl.com/posts/finance-20261230-1706</link>
+      <description><![CDATA[매년 2월이 되면 직장인들의 희비가 엇갈립니다. 똑같이 일하고 똑같은 연봉을 받는데, 누군가는 '13월의 월급'이라며 몇십만 원에서 몇백만 원의 환급금을 챙기는 반면, 누군가는 오히려 수십만 원의 세금을 뱉어내며 "대체 왜 나만 세금을 더 내냐"고 억울해합니다. 매달 월급 명세서에서 소득세가 꼬박꼬박 빠져나가는데 왜 연말에 또 정산을 해야 하는 걸까요? 그...]]></description>
+      <category><![CDATA[💰 재테크 팁]]></category>
+      <author><![CDATA[10년차 재테크 에디터]]></author>
+      <pubDate>Thu, 31 Dec 2026 08:00:00 GMT</pubDate>
+      <guid isPermaLink="true">https://crytopnl.com/posts/finance-20261230-1706</guid>
+    </item>
     <item>
       <title><![CDATA[[재테크 팁] 수도권 상승세 전환, 6억 이하 실거래 폭증한 '이 지역'의 실수요 전략]]></title>
       <link>https://crytopnl.com/posts/finance-20261230-1654</link>
@@ -447,15 +456,6 @@
       <author><![CDATA[시황분석팀 (AI)]]></author>
       <pubDate>Mon, 07 Dec 2026 02:52:15 GMT</pubDate>
       <guid isPermaLink="true">https://crytopnl.com/posts/report-20261207-1152</guid>
-    </item>
-    <item>
-      <title><![CDATA[[공지] 업비트 거래내역 → 엑셀로 가져오는 방법]]></title>
-      <link>https://crytopnl.com/posts/1788484987748</link>
-      <description><![CDATA[[단계별 상세 가이드] PC 웹 으로 업비트에 로그인(모바일 앱에서는 복사가 불편하므로 PC를 강력 추천합니다) 1. 상단 또는 메뉴에서 마이페이지 클릭 2. 왼쪽 메뉴에서 거래내역 선택 → 체결내역 탭 확인 3. 기간을 설정하고 조회 버튼 클릭 4. 화면에 나온 거래내역을 마우스로 드래그하거나 Ctrl + A로 전체 선택 Ctrl + C로 복사 5. 엑셀...]]></description>
-      <category><![CDATA[💬 자유 토론]]></category>
-      <author><![CDATA[admin]]></author>
-      <pubDate>Fri, 04 Sep 2026 01:23:07 GMT</pubDate>
-      <guid isPermaLink="true">https://crytopnl.com/posts/1788484987748</guid>
     </item>
   </channel>
 </rss>
